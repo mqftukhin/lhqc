@@ -10,6 +10,7 @@ import {
     LayoutGrid,
     ListChecks,
     Package,
+    UserCog,
     Users,
 } from '@lucide/vue';
 
@@ -103,6 +104,12 @@ const allNavItems: NavItem[] = [
         title: 'MASTER OP',
         href: '/master-op',
         icon: Users,
+    },
+    // Hanya admin: role lain memakai daftar filter di bawah.
+    {
+        title: 'PENGATURAN AKUN',
+        href: '/pengaturan-akun',
+        icon: UserCog,
     },
 ];
 

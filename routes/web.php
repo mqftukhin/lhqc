@@ -60,6 +60,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/master-op', function () {
             return Inertia::render('MasterOp');
         })->name('master-op');
+
+        Route::get('/pengaturan-akun', function () {
+            return Inertia::render('PengaturanAkun');
+        })->name('pengaturan-akun');
     });
 
     // Kartu Stok: semua role yang login.

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\DppsAdditionalController;
 use App\Http\Controllers\Api\BpbwipController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\ImportController;
+use App\Http\Controllers\Api\UserController;
 
 Route::middleware(['web', 'auth'])->group(function () {
 
@@ -96,6 +97,13 @@ Route::middleware(['web', 'auth'])->group(function () {
         // DPPS Additional - Edit dan Hapus
         Route::put('/dpps-additionals/{dppsAdditional}', [DppsAdditionalController::class, 'update']);
         Route::delete('/dpps-additionals/{dppsAdditional}', [DppsAdditionalController::class, 'destroy']);
+
+        // Pengaturan Akun
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::put('/users/{user}', [UserController::class, 'update']);
+        Route::put('/users/{user}/password', [UserController::class, 'resetPassword']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
 
         // Import Master Data dari Excel
         Route::post('/master-parts/import', [ImportController::class, 'importMasterPart']);
