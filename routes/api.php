@@ -1,21 +1,119 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\MasterPartController;
-use App\Http\Controllers\Api\ImportController;
-use App\Http\Controllers\Api\QcRecordController;
-// ⬇️ TAMBAHKAN LINE INI ⬇️
 use App\Http\Controllers\Api\MasterOpController;
+use App\Http\Controllers\Api\QcRecordController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\AfterRepairController;
+use App\Http\Controllers\Api\DppsAdditionalController;
+use App\Http\Controllers\Api\BpbwipController;
+use App\Http\Controllers\Api\StockController;
+use App\Http\Controllers\Api\ImportController;
 
-// Route untuk mencari data Master Part berdasarkan scan kode
-Route::get('/master-parts/{kode_part}', [MasterPartController::class, 'show']);
+Route::middleware(['web', 'auth'])->group(function () {
 
-// Route untuk scan/verifikasi ID Operator
-Route::get('/master-ops/{id_op}', [MasterOpController::class, 'show']);
+    /*
+    |--------------------------------------------------------------------------
+    | Admin, Operator, dan Viewer
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,operator,viewer')->group(function () {
 
-// Route untuk submit hasil inspeksi QC dari operator
-Route::post('/qc-records', [QcRecordController::class, 'store']);
+        // Lookup Master Part
+        Route::get('/master-part/{kode_part}', [MasterPartController::class, 'showByKodePart']);
 
-// Route untuk bulk upload data CSV dari halaman Admin
-Route::post('/master-parts/import', [ImportController::class, 'importMasterPart']);
-Route::post('/master-ops/import', [ImportController::class, 'importMasterOp']);
+        // Reports
+        Route::get('/reports/bpbfg', [ReportController::class, 'bpbfg']);
+        Route::get('/reports/bpbr', [ReportController::class, 'bpbr']);
+        Route::get('/reports/dpps', [ReportController::class, 'dpps']);
+        Route::get('/dashboard', [ReportController::class, 'dashboard']);
+
+        // Kartu Stok
+        Route::get('/stock', [StockController::class, 'show']);
+        Route::get('/stock/summary', [StockController::class, 'summary']);
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin dan Operator
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,operator')->group(function () {
+
+        // Lookup Master Operator
+        Route::get('/master-op/{id_op}', [MasterOpController::class, 'showByIdOp']);
+
+        // Input QC dan BPBWIP
+        Route::post('/qc-records', [QcRecordController::class, 'store']);
+        Route::post('/bpbwip', [BpbwipController::class, 'store']);
+
+        // DPPS Additional - List dan Tambah
+        Route::get('/dpps-additionals', [DppsAdditionalController::class, 'index']);
+        Route::post('/dpps-additionals', [DppsAdditionalController::class, 'store']);
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin dan Viewer - BPBAR / After Repair
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,viewer')->group(function () {
+
+        // Input BPBAR / After Repair
+        Route::post('/after-repairs', [AfterRepairController::class, 'store']);
+
+        // Stok After Repair
+        Route::get('/after-repairs/stock', [AfterRepairController::class, 'stock']);
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Saja
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin')->group(function () {
+
+        // QC Record
+        Route::get('/qc-records', [QcRecordController::class, 'index']);
+        Route::put('/qc-records/{qcRecord}', [QcRecordController::class, 'update']);
+        Route::delete('/qc-records/{qcRecord}', [QcRecordController::class, 'destroy']);
+
+        // QC NGT
+        Route::put('/qc-records/{qcRecord}/ngt', [QcRecordController::class, 'updateNgt']);
+        Route::delete('/qc-records/{qcRecord}/ngt', [QcRecordController::class, 'destroyNgt']);
+
+        // Report After Repair
+        Route::get('/reports/after-repair', [AfterRepairController::class, 'index']);
+
+        // Riwayat BPBWIP
+        Route::get('/bpbwip', [BpbwipController::class, 'index']);
+
+        // DPPS Additional - Edit dan Hapus
+        Route::put('/dpps-additionals/{dppsAdditional}', [DppsAdditionalController::class, 'update']);
+        Route::delete('/dpps-additionals/{dppsAdditional}', [DppsAdditionalController::class, 'destroy']);
+
+        // Import Master Data dari Excel
+        Route::post('/master-parts/import', [ImportController::class, 'importMasterPart']);
+        Route::post('/master-ops/import', [ImportController::class, 'importMasterOp']);
+
+        // Master Part
+        Route::get('/master-parts', [MasterPartController::class, 'index']);
+        Route::post('/master-parts', [MasterPartController::class, 'store']);
+        Route::get('/master-parts/{masterPart}', [MasterPartController::class, 'show']);
+        Route::put('/master-parts/{masterPart}', [MasterPartController::class, 'update']);
+        Route::delete('/master-parts/{masterPart}', [MasterPartController::class, 'destroy']);
+
+        // Master Operator
+        Route::get('/master-ops', [MasterOpController::class, 'index']);
+        Route::post('/master-ops', [MasterOpController::class, 'store']);
+        Route::get('/master-ops/{masterOp}', [MasterOpController::class, 'show']);
+        Route::put('/master-ops/{masterOp}', [MasterOpController::class, 'update']);
+        Route::delete('/master-ops/{masterOp}', [MasterOpController::class, 'destroy']);
+    });
+
+});

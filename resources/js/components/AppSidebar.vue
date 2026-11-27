@@ -1,12 +1,22 @@
+
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+
+import {
+    ClipboardList,
+    Factory,
+    FileBarChart,
+    LayoutGrid,
+    ListChecks,
+    Package,
+    Users,
+} from '@lucide/vue';
+
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
-import TeamSwitcher from '@/components/TeamSwitcher.vue';
+
 import {
     Sidebar,
     SidebarContent,
@@ -16,35 +26,118 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+
 import type { NavItem } from '@/types';
 
 const page = usePage();
 
-const dashboardUrl = computed(() =>
-    page.props.currentTeam ? dashboard(page.props.currentTeam.slug).url : '/',
-);
+const role = computed(() => {
+    return (page.props.auth as { user?: { role?: string } } | undefined)
+        ?.user?.role ?? null;
+});
 
-const mainNavItems = computed<NavItem[]>(() => [
+const dashboardUrl = '/';
+
+const allNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: dashboardUrl.value,
+        title: 'DASHBOARD',
+        href: '/',
         icon: LayoutGrid,
     },
-]);
-
-const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'BPBWIP',
+        href: '/bpbwip',
+        icon: ClipboardList,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
+        title: 'INPUT',
+        href: '/input',
+        icon: ClipboardList,
+    },
+    {
+        title: 'BPBFG',
+        href: '/bpbfg',
+        icon: ListChecks,
+    },
+    {
+        title: 'BPBR',
+        href: '/bpbr',
+        icon: ListChecks,
+    },
+    {
+        title: 'DPPS',
+        href: '/dpps',
+        icon: ListChecks,
+    },
+    {
+        title: 'QC LINE DPPS',
+        href: '/input-dpps-additional',
+        icon: ClipboardList,
+    },
+    {
+        title: 'BPBAR',
+        href: '/after-repair',
+        icon: ClipboardList,
+    },
+    {
+        title: 'QC RECORD',
+        href: '/qc-record',
+        icon: Package,
+    },
+    {
+        title: 'DPPS RECORD',
+        href: '/report-after-repair',
+        icon: Package,
+    },
+    {
+        title: 'KARTU STOK',
+        href: '/kartu-stok',
+        icon: Package,
+    },
+    {
+        title: 'MASTER PART',
+        href: '/master-part',
+        icon: Factory,
+    },
+    {
+        title: 'MASTER OP',
+        href: '/master-op',
+        icon: Users,
     },
 ];
+
+const mainNavItems = computed<NavItem[]>(() => {
+    if (role.value === 'admin') {
+        return allNavItems;
+    }
+
+    if (role.value === 'operator') {
+    return allNavItems.filter((item) =>
+        [
+            'DASHBOARD',
+            'INPUT',
+            'BPBFG',
+            'BPBR',
+            'DPPS',
+            'QC LINE DPPS',
+        ].includes(item.title),
+    );
+}
+
+    if (role.value === 'viewer') {
+    return allNavItems.filter((item) =>
+        [
+            'DASHBOARD',
+            'BPBWIP',
+            'BPBAR',
+            'DPPS',
+        ].includes(item.title),
+    );
+}
+
+    return [];
+});
+
 </script>
 
 <template>
@@ -59,11 +152,6 @@ const footerNavItems: NavItem[] = [
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <TeamSwitcher />
-                </SidebarMenuItem>
-            </SidebarMenu>
         </SidebarHeader>
 
         <SidebarContent>
@@ -71,9 +159,7 @@ const footerNavItems: NavItem[] = [
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>
-    <slot />
 </template>

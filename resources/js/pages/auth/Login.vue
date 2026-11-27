@@ -1,131 +1,91 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import InputError from '@/components/InputError.vue';
-import PasswordInput from '@/components/PasswordInput.vue';
-import PasskeyVerify from '@/components/PasskeyVerify.vue';
-import TeamInvitationAlert from '@/components/TeamInvitationAlert.vue';
-import TextLink from '@/components/TextLink.vue';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
-import type { TeamInvitationContext } from '@/types';
-
-defineOptions({
-    layout: {
-        title: 'Log in to your account',
-        description: 'Enter your email and password below to log in',
-    },
-});
 
 defineProps<{
-    status?: string;
-    canResetPassword: boolean;
-    teamInvitation?: TeamInvitationContext | null;
+    errors: Record<string, string>;
 }>();
 </script>
 
 <template>
-    <Head title="Log in" />
+    <Head title="Login" />
 
-    <div
-        v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
-    >
-        {{ status }}
-    </div>
+    <div class="mx-auto w-full max-w-md p-6">
+        <div class="mb-8 text-center">
+            <h1 class="text-2xl font-bold text-white">
+                LHQC
+            </h1>
 
-    <TeamInvitationAlert
-        v-if="teamInvitation"
-        :invitation="teamInvitation"
-        action="Log in"
-    />
+            <p class="mt-2 text-sm text-gray-300">
+                Quality Control System
+            </p>
+        </div>
 
-    <PasskeyVerify />
+        <Form
+            v-bind="store.form()"
+            v-slot="{ errors, processing }"
+            class="flex flex-col gap-5"
+        >
+            <div class="flex flex-col gap-2">
+                <label
+                    for="username"
+                    class="text-sm font-medium text-gray-200"
+                >
+                    Username
+                </label>
 
-    <Form
-        v-bind="store.form()"
-        :reset-on-success="['password']"
-        v-slot="{ errors, processing }"
-        class="flex flex-col gap-6"
-    >
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    name="email"
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    autocomplete="username"
+                    placeholder="Masukkan username"
                     required
-                    v-focus
-                    :tabindex="1"
-                    autocomplete="email"
-                    placeholder="email@example.com"
+                    autofocus
+                    class="w-full rounded-md border bg-background px-3 py-2 text-white placeholder:text-gray-400"
                 />
-                <InputError :message="errors.email" />
+
+                <p
+                    v-if="errors.username"
+                    class="text-sm text-red-400"
+                >
+                    {{ errors.username }}
+                </p>
             </div>
 
-            <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
-                    <TextLink
-                        v-if="canResetPassword"
-                        :href="request()"
-                        class="text-sm"
-                        :tabindex="5"
-                    >
-                        Forgot password?
-                    </TextLink>
-                </div>
-                <PasswordInput
+            <div class="flex flex-col gap-2">
+                <label
+                    for="password"
+                    class="text-sm font-medium text-gray-200"
+                >
+                    Password
+                </label>
+
+                <input
                     id="password"
                     name="password"
-                    required
-                    :tabindex="2"
+                    type="password"
                     autocomplete="current-password"
-                    placeholder="Password"
+                    placeholder="Masukkan password"
+                    required
+                    class="w-full rounded-md border bg-background px-3 py-2 text-white placeholder:text-gray-400"
                 />
-                <InputError :message="errors.password" />
+
+                <p
+                    v-if="errors.password"
+                    class="text-sm text-red-400"
+                >
+                    {{ errors.password }}
+                </p>
             </div>
 
-            <div class="flex items-center justify-between">
-                <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
-                    <span>Remember me</span>
-                </Label>
-            </div>
-
-            <Button
+            <button
                 type="submit"
-                class="mt-4 w-full"
-                :tabindex="4"
                 :disabled="processing"
-                data-test="login-button"
+                class="w-full rounded-md border bg-background px-3 py-2 text-white placeholder:text-gray-400"
             >
-                <Spinner v-if="processing" />
-                Log in
-            </Button>
-        </div>
-
-        <div class="text-center text-sm text-muted-foreground">
-            Don't have an account?
-            <TextLink
-                :href="
-                    register({
-                        query: {
-                            invitation: teamInvitation?.code,
-                        },
-                    })
-                "
-                :tabindex="5"
-                data-test="register-link"
-            >
-                Sign up
-            </TextLink>
-        </div>
-    </Form>
+                {{ processing ? 'Memproses...' : 'Login' }}
+            </button>
+        </Form>
+    </div>
 </template>

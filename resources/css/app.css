@@ -162,11 +162,36 @@
     --sidebar: hsl(240 5.9% 10%);
 }
 
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
     }
+
+    html {
+        color-scheme: light;
+    }
+
     body {
-        @apply bg-background text-foreground;
+        @apply bg-white text-gray-900;
+    }
+
+    /* Warna default teks untuk form */
+    input,
+    select,
+    textarea {
+        color: #111827;
+        background-color: #ffffff;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #9ca3af;
+        opacity: 1;
+    }
+
+    /* Warna teks tabel */
+    table {
+        color: #111827;
     }
 }

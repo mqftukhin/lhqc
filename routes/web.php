@@ -3,16 +3,67 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// Saat membuka http://127.0.0.1:8000, langsung muncul halaman Input QC
-Route::get('/', function () {
-    return Inertia::render('Input'); // 'Input' sesuai dengan nama file Input.vue Anda
-});
+// Semua halaman berikut membutuhkan login.
+Route::middleware('auth')->group(function () {
 
-// Rute untuk halaman lainnya
-Route::get('/admin', function () {
-    return Inertia::render('Admin');
-});
+    // Dashboard: semua role yang login.
+    Route::get('/', function () {
+        return Inertia::render('Dashboard');
+    })->middleware('role:admin,operator,viewer')->name('home');
 
-Route::get('/bpbfg', function () {
-    return Inertia::render('BPBFG');
+    // Input: Admin dan Operator.
+    Route::get('/input', function () {
+        return Inertia::render('Input');
+    })->middleware('role:admin,operator')->name('input');
+    Route::get('/bpbwip', function () {
+        return Inertia::render('Bpbwip');
+    })->middleware('role:admin,operator')->name('bpbwip');
+    Route::get('/input-dpps-additional', function () {
+        return Inertia::render('InputDppsAdditional');
+    })->middleware('role:admin,operator')->name('input-dpps-additional');
+
+    // Laporan: semua role yang login.
+    Route::middleware('role:admin,operator,viewer')->group(function () {
+        Route::get('/bpbfg', function () {
+            return Inertia::render('Bpbfg');
+        })->name('bpbfg');
+
+        Route::get('/bpbr', function () {
+            return Inertia::render('Bpbr');
+        })->name('bpbr');
+
+        Route::get('/dpps', function () {
+            return Inertia::render('Dpps');
+        })->name('dpps');
+    });
+
+        // Input After Repair: Admin dan Viewer.
+    Route::get('/after-repair', function () {
+        return Inertia::render('AfterRepair');
+    })->middleware('role:admin,viewer')->name('after-repair');
+
+    // Report After Repair: khusus Admin.
+    Route::get('/report-after-repair', function () {
+        return Inertia::render('ReportAfterRepair');
+    })->middleware('role:admin')->name('report-after-repair');
+
+    // Khusus Admin.
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/qc-record', function () {
+            return Inertia::render('QcRecord');
+        })->name('qc-record');
+
+        Route::get('/master-part', function () {
+            return Inertia::render('MasterPart');
+        })->name('master-part');
+
+        Route::get('/master-op', function () {
+            return Inertia::render('MasterOp');
+        })->name('master-op');
+    });
+
+    // Kartu Stok: semua role yang login.
+Route::get('/kartu-stok', function () {
+    return Inertia::render('KartuStok');
+})->middleware('role:admin,operator,viewer')->name('kartu-stok');
 });
