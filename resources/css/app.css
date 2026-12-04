@@ -195,3 +195,15 @@
         color: #111827;
     }
 }
+
+/* Saat sidebar sedang digeser: matikan animasi lebar agar geseran mulus,
+   dan cegah teks ikut terblok. */
+body.sidebar-resizing,
+body.sidebar-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+
+body.sidebar-resizing [data-slot='sidebar'] > div {
+    transition: none !important;
+}

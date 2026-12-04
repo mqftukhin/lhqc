@@ -3,20 +3,10 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
-import {
-    ClipboardList,
-    Factory,
-    FileBarChart,
-    LayoutGrid,
-    ListChecks,
-    Package,
-    UserCog,
-    Users,
-} from '@lucide/vue';
-
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import SidebarResizeHandle from '@/components/SidebarResizeHandle.vue';
 
 import {
     Sidebar,
@@ -43,73 +33,63 @@ const allNavItems: NavItem[] = [
     {
         title: 'DASHBOARD',
         href: '/',
-        icon: LayoutGrid,
     },
     {
-        title: 'BPBWIP',
+        title: 'MONITORING HARIAN',
+        href: '/monitoring-harian',
+    },
+    {
+        title: 'BPBWIP (WORK IN PROCESS)',
         href: '/bpbwip',
-        icon: ClipboardList,
     },
     {
-        title: 'INPUT',
+        title: 'INPUT QC FINAL',
         href: '/input',
-        icon: ClipboardList,
     },
     {
-        title: 'BPBFG',
+        title: 'BPBFG (FINISH GOOD)',
         href: '/bpbfg',
-        icon: ListChecks,
     },
     {
-        title: 'BPBR',
+        title: 'BPBR (REPAIR)',
         href: '/bpbr',
-        icon: ListChecks,
     },
     {
-        title: 'DPPS',
+        title: 'DPPS (NG TOTAL)',
         href: '/dpps',
-        icon: ListChecks,
     },
     {
-        title: 'QC LINE DPPS',
+        title: 'QC LINE DPPS (NG TOTAL)',
         href: '/input-dpps-additional',
-        icon: ClipboardList,
     },
     {
-        title: 'BPBAR',
+        title: 'BPBAR (AFTER REPAIR)',
         href: '/after-repair',
-        icon: ClipboardList,
     },
     {
         title: 'QC RECORD',
         href: '/qc-record',
-        icon: Package,
     },
     {
         title: 'DPPS RECORD',
         href: '/report-after-repair',
-        icon: Package,
     },
     {
-        title: 'KARTU STOK',
+        title: 'KARTU STOCK',
         href: '/kartu-stok',
-        icon: Package,
     },
     {
         title: 'MASTER PART',
         href: '/master-part',
-        icon: Factory,
     },
     {
         title: 'MASTER OP',
         href: '/master-op',
-        icon: Users,
     },
     // Hanya admin: role lain memakai daftar filter di bawah.
     {
         title: 'PENGATURAN AKUN',
         href: '/pengaturan-akun',
-        icon: UserCog,
     },
 ];
 
@@ -118,29 +98,33 @@ const mainNavItems = computed<NavItem[]>(() => {
         return allNavItems;
     }
 
+    // Filter berdasarkan alamat halaman (href), bukan judul menu,
+    // supaya mengganti nama menu tidak menghilangkan menu untuk role lain.
     if (role.value === 'operator') {
-    return allNavItems.filter((item) =>
-        [
-            'DASHBOARD',
-            'INPUT',
-            'BPBFG',
-            'BPBR',
-            'DPPS',
-            'QC LINE DPPS',
-        ].includes(item.title),
-    );
-}
+        return allNavItems.filter((item) =>
+            [
+                '/',                       // DASHBOARD
+                '/monitoring-harian',      // MONITORING HARIAN
+                '/input',                  // INPUT
+                '/bpbfg',                  // BPBFG
+                '/bpbr',                   // BPBR
+                '/dpps',                   // DPPS
+                '/input-dpps-additional',  // QC LINE DPPS
+            ].includes(String(item.href)),
+        );
+    }
 
     if (role.value === 'viewer') {
-    return allNavItems.filter((item) =>
-        [
-            'DASHBOARD',
-            'BPBWIP',
-            'BPBAR',
-            'DPPS',
-        ].includes(item.title),
-    );
-}
+        return allNavItems.filter((item) =>
+            [
+                '/',              // DASHBOARD
+                '/monitoring-harian', // MONITORING HARIAN
+                '/bpbwip',        // BPBWIP
+                '/after-repair',  // BPBAR
+                '/dpps',          // DPPS
+            ].includes(String(item.href)),
+        );
+    }
 
     return [];
 });
@@ -148,7 +132,7 @@ const mainNavItems = computed<NavItem[]>(() => {
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="offcanvas" variant="inset">
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
@@ -161,12 +145,15 @@ const mainNavItems = computed<NavItem[]>(() => {
             </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
+        <!-- Tetap bisa di-scroll, hanya scrollbar yang disembunyikan. -->
+        <SidebarContent class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
         <SidebarFooter>
             <NavUser />
         </SidebarFooter>
+
+        <SidebarResizeHandle />
     </Sidebar>
 </template>

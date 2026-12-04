@@ -30,6 +30,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/reports/bpbr', [ReportController::class, 'bpbr']);
         Route::get('/reports/dpps', [ReportController::class, 'dpps']);
         Route::get('/dashboard', [ReportController::class, 'dashboard']);
+        Route::get('/monitoring-harian', [ReportController::class, 'monitoringHarian']);
 
         // Kartu Stok
         Route::get('/stock', [StockController::class, 'show']);
@@ -90,6 +91,9 @@ Route::middleware(['web', 'auth'])->group(function () {
 
         // Report After Repair
         Route::get('/reports/after-repair', [AfterRepairController::class, 'index']);
+
+        // Target reject rate Dashboard
+        Route::put('/dashboard/targets', [ReportController::class, 'updateDashboardTarget']);
 
         // Riwayat BPBWIP
         Route::get('/bpbwip', [BpbwipController::class, 'index']);

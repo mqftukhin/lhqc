@@ -11,6 +11,11 @@ Route::middleware('auth')->group(function () {
         return Inertia::render('Dashboard');
     })->middleware('role:admin,operator,viewer')->name('home');
 
+    // Monitoring harian: semua role yang login.
+    Route::get('/monitoring-harian', function () {
+        return Inertia::render('MonitoringHarian');
+    })->middleware('role:admin,operator,viewer')->name('monitoring-harian');
+
     // Input: Admin dan Operator.
     Route::get('/input', function () {
         return Inertia::render('Input');

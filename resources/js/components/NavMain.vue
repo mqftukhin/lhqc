@@ -32,10 +32,9 @@ const { isCurrentUrl } = useCurrentUrl();
                     as-child
                     :is-active="isCurrentUrl(item.href)"
                     :tooltip="item.title"
-                    class="text-white [&_svg]:text-white hover:text-white hover:[&_svg]:text-white"
+                    class="h-auto min-h-8 py-1.5 text-white [&_svg]:text-white hover:text-white hover:[&_svg]:text-white [&>span:last-child]:whitespace-normal [&>span:last-child]:leading-tight"
                 >
                     <Link :href="item.href">
-                        <component :is="item.icon" />
                         <span>{{ item.title }}</span>
                     </Link>
                 </SidebarMenuButton>

@@ -7,6 +7,7 @@ use App\Models\QcRecord;
 use App\Models\MasterPart;
 use Illuminate\Http\Request;
 use App\Models\DppsAdditional;
+use App\Models\DashboardTarget;
 
 class ReportController extends Controller
 {
@@ -306,320 +307,464 @@ public function dpps(Request $request)
     ]);
 }
 
+/**
+ * Dashboard bulan berjalan.
+ *
+ * Reject = QC RECORD (ngt) + DPPS QC LINE (qty),
+ * tanpa DPPS dari "after repair - gagal dari proses bpbar".
+ * Reject rate = reject / OK x 100.
+ */
 public function dashboard(Request $request)
 {
-    $periode = $request->query('periode', 'hari_kemarin');
+    // Filter periode: ?bulan=1-12&tahun=YYYY (default: bulan berjalan).
+    $validated = $request->validate([
+        'bulan' => ['nullable', 'integer', 'min:1', 'max:12'],
+        'tahun' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+    ], [
+        'bulan.*' => 'Bulan tidak valid.',
+        'tahun.*' => 'Tahun tidak valid.',
+    ]);
 
-    if (!in_array($periode, ['hari_ini', 'hari_kemarin'], true)) {
-        return response()->json([
-            'message' => 'Periode harus hari_ini atau hari_kemarin.',
-        ], 422);
+    $today = now('Asia/Jakarta');
+
+    $now = \Carbon\Carbon::create(
+        (int) ($validated['tahun'] ?? $today->year),
+        (int) ($validated['bulan'] ?? $today->month),
+        1
+    );
+
+    $start = $now->copy()->startOfMonth()->toDateString();
+    $end = $now->copy()->endOfMonth()->toDateString();
+
+    $globalDaily = $this->getDailySeries($start, $end);
+
+    $totalOk = array_sum(array_column($globalDaily, 'total_ok'));
+    $totalReject = array_sum(array_column($globalDaily, 'total_reject'));
+
+    $targets = DashboardTarget::query()->pluck('target_percent', 'proses');
+
+    $perProses = [];
+
+    foreach (['STAMPING', 'WELDING'] as $proses) {
+        $paretoPart = $this->getParetoData($start, $end, $proses);
+
+        $topPart = $paretoPart[0] ?? null;
+
+        $perProses[strtolower($proses)] = [
+            'daily' => $this->getDailySeries($start, $end, $proses),
+            'target_percent' => isset($targets[$proses])
+                ? (float) $targets[$proses]
+                : null,
+            'pareto_part' => $paretoPart,
+            'pareto_jenis' => [
+                'kode_part' => $topPart['kode_part'] ?? null,
+                'part_name' => $topPart['part_name'] ?? null,
+                'items' => $topPart
+                    ? $this->getParetoJenisReject($start, $end, $proses, $topPart['kode_part'])
+                    : [],
+            ],
+        ];
     }
 
-    $now = now('Asia/Jakarta');
-
-    $tanggal = $periode === 'hari_ini'
-        ? $now->toDateString()
-        : $now->copy()->subDay()->toDateString();
-
-    // =========================================
-    // GRAFIK REJECT P - BULANAN
-    // =========================================
-    $monthlyRejectP = $this->getMonthlyRejectP($now);
-
-    // =========================================
-    // REJECT WELDING & STAMPING - HARIAN
-    // =========================================
-    $rejectWelding = $this->getDailyRejectByProcess(
-        $tanggal,
-        'WELDING'
-    );
-
-    $rejectStamping = $this->getDailyRejectByProcess(
-        $tanggal,
-        'STAMPING'
-    );
-
-    // =========================================
-    // PARETO
-    // =========================================
-    $paretoWelding = $this->getParetoData(
-        $tanggal,
-        'WELDING'
-    );
-
-    $paretoStamping = $this->getParetoData(
-        $tanggal,
-        'STAMPING'
-    );
-
     return response()->json([
-        'periode' => $periode,
-        'tanggal' => $tanggal,
-
-        'monthly_reject_p' => $monthlyRejectP,
-
-        'reject_welding' => $rejectWelding,
-        'reject_stamping' => $rejectStamping,
-
-        'pareto_welding' => $paretoWelding,
-        'pareto_stamping' => $paretoStamping,
+        'periode' => [
+            'bulan' => $now->month,
+            'tahun' => $now->year,
+            'start' => $start,
+            'end' => $end,
+        ],
+        'summary' => [
+            'total_ok' => $totalOk,
+            'total_reject' => $totalReject,
+            'percent' => $this->rejectPercent($totalOk, $totalReject),
+        ],
+        'global_daily' => $globalDaily,
+        'stamping' => $perProses['stamping'],
+        'welding' => $perProses['welding'],
     ]);
 }
 
-
 /**
- * Grafik Reject P bulanan.
+ * Monitoring harian: pareto part reject & pareto jenis reject
+ * (part reject tertinggi) per proses untuk satu tanggal.
  *
- * Total OK berasal dari QC RECORD.
- * Total Reject = QC NG TOTAL + DPPS QC LINE.
+ * Aturan reject sama dengan dashboard().
  */
-/**
- * Grafik Reject P harian dalam bulan berjalan.
- *
- * Total OK berasal dari QC RECORD.
- * Total Reject = QC NG TOTAL + DPPS QC LINE.
- */
-private function getMonthlyRejectP($now): array
+public function monitoringHarian(Request $request)
 {
-    $startDate = $now->copy()->startOfMonth()->toDateString();
-    $endDate = $now->copy()->endOfMonth()->toDateString();
+    $validated = $request->validate([
+        'tanggal' => ['nullable', 'date_format:Y-m-d'],
+    ], [
+        'tanggal.*' => 'Tanggal tidak valid.',
+    ]);
 
-    $daysInMonth = $now->daysInMonth;
+    $tanggal = $validated['tanggal'] ?? now('Asia/Jakarta')->toDateString();
 
-    // =========================================
-    // TOTAL OK PER HARI - QC RECORD
-    // =========================================
-    $qcOk = QcRecord::query()
-        ->whereBetween('tanggal_qc', [$startDate, $endDate])
-        ->selectRaw('DAY(tanggal_qc) as hari, SUM(ok) as total_ok')
-        ->groupByRaw('DAY(tanggal_qc)')
-        ->pluck('total_ok', 'hari');
+    $perProses = [];
 
-    // =========================================
-    // QC NG TOTAL PER HARI
-    // =========================================
-    $qcReject = QcRecord::query()
-        ->whereBetween('tanggal_qc', [$startDate, $endDate])
-        ->selectRaw('DAY(tanggal_qc) as hari, SUM(ngt) as total_reject')
-        ->groupByRaw('DAY(tanggal_qc)')
-        ->pluck('total_reject', 'hari');
+    foreach (['STAMPING', 'WELDING'] as $proses) {
+        // NG per parent part (QC RECORD + DPPS QC LINE), dibagi qty
+        // produksi part yang sama: reject rate = NG / (OK + NG) x 100.
+        $okPerPart = $this->getOkPerParentPart($tanggal, $tanggal, $proses);
 
-    // =========================================
-    // DPPS QC LINE PER HARI
-    // =========================================
-    $dppsReject = DppsAdditional::query()
-        ->whereBetween('tanggal_kerja', [$startDate, $endDate])
+        $parts = collect($this->getParetoData($tanggal, $tanggal, $proses))
+            ->map(function ($item) use ($okPerPart) {
+                $ok = (int) ($okPerPart[$item['kode_part']] ?? 0);
+
+                return [
+                    'part_name' => $item['part_name'],
+                    'kode_part' => $item['kode_part'],
+                    'ok_qty' => $ok,
+                    'reject_qty' => $item['reject_qty'],
+                    'produksi_qty' => $ok + $item['reject_qty'],
+                    'percent' => $this->rateOfOutput($ok, $item['reject_qty']),
+                    'rate_raw' => $item['reject_qty'] / max($ok + $item['reject_qty'], 1),
+                ];
+            });
+
+        // NG tanpa OK di tanggal tsb: rate akan selalu 100% dan menutupi
+        // part lain, jadi dipisah sebagai catatan.
+        $tanpaOk = $parts
+            ->filter(fn ($item) => $item['ok_qty'] === 0)
+            ->map(fn ($item) => \Illuminate\Support\Arr::except($item, 'rate_raw'))
+            ->values();
+
+        $paretoPart = $this->withRateCumulative(
+            $parts
+                ->filter(fn ($item) => $item['ok_qty'] > 0)
+                ->sortByDesc('percent')
+                ->values()
+        );
+
+        $topPart = $paretoPart[0] ?? null;
+
+        // Rate jenis = NG jenis / produksi part teratas x 100.
+        $jenisItems = $topPart
+            ? $this->withRateCumulative(
+                collect($this->getParetoJenisReject($tanggal, $tanggal, $proses, $topPart['kode_part']))
+                    ->map(fn ($item) => [
+                        'jenis' => $item['jenis'],
+                        'reject_qty' => $item['reject_qty'],
+                        'percent' => $this->rateOfDenominator($topPart['produksi_qty'], $item['reject_qty']),
+                        'rate_raw' => $item['reject_qty'] / max($topPart['produksi_qty'], 1),
+                    ])
+                    ->sortByDesc('percent')
+                    ->values()
+            )
+            : [];
+
+        $totalOk = (int) array_sum($okPerPart);
+        $totalReject = (int) $parts->sum('reject_qty');
+
+        $perProses[strtolower($proses)] = [
+            'total_ok' => $totalOk,
+            'total_reject' => $totalReject,
+            'total_produksi' => $totalOk + $totalReject,
+            'percent' => $this->rateOfOutput($totalOk, $totalReject),
+            'pareto_part' => $paretoPart,
+            'reject_tanpa_ok' => $tanpaOk->toArray(),
+            'pareto_jenis' => [
+                'kode_part' => $topPart['kode_part'] ?? null,
+                'part_name' => $topPart['part_name'] ?? null,
+                'ok_qty' => $topPart['ok_qty'] ?? null,
+                'reject_qty' => $topPart['reject_qty'] ?? null,
+                'produksi_qty' => $topPart['produksi_qty'] ?? null,
+                'percent' => $topPart['percent'] ?? null,
+                'items' => $jenisItems,
+            ],
+        ];
+    }
+
+    return response()->json([
+        'tanggal' => $tanggal,
+        'stamping' => $perProses['stamping'],
+        'welding' => $perProses['welding'],
+    ]);
+}
+
+/**
+ * Simpan target reject rate (%) per proses. Khusus admin.
+ */
+public function updateDashboardTarget(Request $request)
+{
+    $validated = $request->validate([
+        'proses' => ['required', 'string', 'in:STAMPING,WELDING'],
+        'target_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+    ]);
+
+    $target = DashboardTarget::updateOrCreate(
+        ['proses' => $validated['proses']],
+        ['target_percent' => $validated['target_percent'] ?? null],
+    );
+
+    return response()->json([
+        'message' => 'Target berhasil disimpan.',
+        'proses' => $target->proses,
+        'target_percent' => $target->target_percent,
+    ]);
+}
+
+private function rejectPercent(int $totalOk, int $totalReject): ?float
+{
+    return $totalOk > 0
+        ? round(($totalReject / $totalOk) * 100, 2)
+        : null;
+}
+
+/**
+ * Reject rate terhadap qty produksi: NG / (OK + NG) x 100.
+ */
+private function rateOfOutput(int $ok, int $ng): ?float
+{
+    return $this->rateOfDenominator($ok + $ng, $ng);
+}
+
+private function rateOfDenominator(int $denominator, int $ng): ?float
+{
+    return $denominator > 0
+        ? round(($ng / $denominator) * 100, 2)
+        : null;
+}
+
+/**
+ * Kumulatif pareto berbasis rate:
+ * cumulative_percent = jumlah rate berjalan / total rate x 100.
+ * Dihitung dari rate_raw (belum dibulatkan) agar tidak meleset.
+ */
+private function withRateCumulative($items): array
+{
+    $total = $items->sum('rate_raw');
+
+    $cumulative = 0;
+
+    return $items->map(function ($item) use ($total, &$cumulative) {
+        $cumulative += $item['rate_raw'];
+
+        $item['cumulative_percent'] = $total > 0
+            ? round(($cumulative / $total) * 100, 2)
+            : 0;
+
+        unset($item['rate_raw']);
+
+        return $item;
+    })->values()->toArray();
+}
+
+/**
+ * Filter proses pada master part (dipakai QC RECORD).
+ */
+private function filterPartProses($query, string $proses)
+{
+    return $query->whereHas('masterPart', function ($partQuery) use ($proses) {
+        $partQuery->whereRaw('UPPER(TRIM(proses)) = ?', [$proses]);
+    });
+}
+
+/**
+ * Query DPPS QC LINE yang dihitung sebagai reject.
+ */
+private function dppsRejectQuery(string $start, string $end, ?string $proses = null)
+{
+    return DppsAdditional::query()
+        ->whereBetween('tanggal_kerja', [$start, $end])
+        ->when($proses, fn ($query) => $query->whereRaw('UPPER(TRIM(proses)) = ?', [$proses]))
         ->whereRaw(
             "LOWER(TRIM(COALESCE(keterangan, ''))) NOT LIKE ?",
             ['after repair - gagal dari proses bpbar%']
-        )
-        ->selectRaw('DAY(tanggal_kerja) as hari, SUM(qty) as total_reject')
-        ->groupByRaw('DAY(tanggal_kerja)')
-        ->pluck('total_reject', 'hari');
+        );
+}
 
-    // =========================================
-    // REKAP TANGGAL 1 - AKHIR BULAN
-    // =========================================
+/**
+ * OK, reject, dan reject rate per tanggal (tanggal 1 - akhir bulan).
+ * Tanpa $proses = global (semua proses).
+ */
+private function getDailySeries(string $start, string $end, ?string $proses = null): array
+{
+    $qcQuery = QcRecord::query()
+        ->whereBetween('tanggal_qc', [$start, $end])
+        ->when($proses, fn ($query) => $this->filterPartProses($query, $proses));
+
+    $qcDaily = $qcQuery
+        ->selectRaw('DATE(tanggal_qc) as tgl, SUM(ok) as total_ok, SUM(ngt) as total_ngt')
+        ->groupByRaw('DATE(tanggal_qc)')
+        ->get()
+        ->keyBy('tgl');
+
+    $dppsDaily = $this->dppsRejectQuery($start, $end, $proses)
+        ->selectRaw('DATE(tanggal_kerja) as tgl, SUM(qty) as total_reject')
+        ->groupByRaw('DATE(tanggal_kerja)')
+        ->pluck('total_reject', 'tgl');
+
     $result = [];
 
-    for ($day = 1; $day <= $daysInMonth; $day++) {
+    $date = \Carbon\Carbon::parse($start);
+    $last = \Carbon\Carbon::parse($end);
 
-        $totalOk = (int) ($qcOk[$day] ?? 0);
+    while ($date->lte($last)) {
+        $key = $date->toDateString();
 
-        $totalReject =
-            (int) ($qcReject[$day] ?? 0)
-            + (int) ($dppsReject[$day] ?? 0);
+        $totalOk = (int) ($qcDaily[$key]->total_ok ?? 0);
+
+        $totalReject = (int) ($qcDaily[$key]->total_ngt ?? 0)
+            + (int) ($dppsDaily[$key] ?? 0);
 
         $result[] = [
-            'tanggal' => $now->copy()
-                ->startOfMonth()
-                ->addDays($day - 1)
-                ->toDateString(),
-
-            'hari' => $day,
-
-            'label' => (string) $day,
-
+            'tanggal' => $key,
+            'hari' => $date->day,
+            'label' => (string) $date->day,
             'total_ok' => $totalOk,
-
             'total_reject' => $totalReject,
+            'percent' => $this->rejectPercent($totalOk, $totalReject),
         ];
+
+        $date->addDay();
     }
 
     return $result;
 }
 
 /**
- * Reject harian berdasarkan proses.
- *
- * Sumber:
- * 1. QC RECORD - ngt
- * 2. DPPS QC LINE - qty
- */
-private function getDailyRejectByProcess(
-    string $tanggal,
-    string $proses
-): array {
-
-    // =========================================
-    // QC NG TOTAL
-    // =========================================
-    $qcReject = QcRecord::query()
-        ->whereDate('tanggal_qc', $tanggal)
-        ->where('ngt', '>', 0)
-        ->whereHas('masterPart', function ($query) use ($proses) {
-            $query->whereRaw(
-                'UPPER(TRIM(proses)) = ?',
-                [$proses]
-            );
-        })
-        ->sum('ngt');
-
-    // =========================================
-    // DPPS QC LINE
-    // =========================================
-    $dppsReject = DppsAdditional::query()
-        ->whereDate('tanggal_kerja', $tanggal)
-        ->whereRaw(
-            'UPPER(TRIM(proses)) = ?',
-            [$proses]
-        )
-        ->whereRaw(
-            "LOWER(TRIM(COALESCE(keterangan, ''))) NOT LIKE ?",
-            ['after repair - gagal dari proses bpbar%']
-        )
-        ->sum('qty');
-
-    // =========================================
-    // TOTAL OK - QC RECORD
-    // =========================================
-    $totalOk = QcRecord::query()
-        ->whereDate('tanggal_qc', $tanggal)
-        ->whereHas('masterPart', function ($query) use ($proses) {
-            $query->whereRaw(
-                'UPPER(TRIM(proses)) = ?',
-                [$proses]
-            );
-        })
-        ->sum('ok');
-
-    $totalReject = (int) $qcReject + (int) $dppsReject;
-
-    return [
-        'total_ok' => (int) $totalOk,
-        'total_reject' => $totalReject,
-        'percent' => $totalOk > 0
-            ? round(($totalReject / $totalOk) * 100, 2)
-            : null,
-    ];
-}
-
-
-/**
- * Pareto Reject per Part.
- *
- * Sumber:
- * 1. QC RECORD - ngt
- * 2. DPPS QC LINE - qty
- */
-/**
- * Pareto Reject per Parent Part.
- *
- * Sumber:
- * 1. QC RECORD - ngt
- * 2. DPPS QC LINE - qty
+ * Pareto Reject per Parent Part dalam rentang tanggal.
  *
  * Pengelompokan berdasarkan parent_kode.
  * Jika parent_kode kosong, gunakan kode_part.
  */
-private function getParetoData(
-    string $tanggal,
-    string $proses
-): array {
-
-    // =========================================
-    // QC NG TOTAL
-    // =========================================
-    $qcData = QcRecord::query()
-        ->whereDate('tanggal_qc', $tanggal)
-        ->where('ngt', '>', 0)
-        ->whereHas('masterPart', function ($query) use ($proses) {
-            $query->whereRaw(
-                'UPPER(TRIM(proses)) = ?',
-                [$proses]
-            );
-        })
+private function getParetoData(string $start, string $end, string $proses): array
+{
+    $qcData = $this->filterPartProses(
+        QcRecord::query()
+            ->whereBetween('tanggal_qc', [$start, $end])
+            ->where('ngt', '>', 0),
+        $proses
+    )
         ->with('masterPart')
         ->get()
-        ->map(function ($record) {
-            $part = $record->masterPart;
+        ->map(fn ($record) => [
+            'parent_kode' => $record->masterPart?->parent_kode
+                ?: $record->masterPart?->kode_part,
+            'part_name' => $record->masterPart?->part_name,
+            'reject_qty' => (int) $record->ngt,
+        ]);
 
-            return [
-                'parent_kode' => $part?->parent_kode
-                    ?: $part?->kode_part,
-                'part_name' => $part?->part_name,
-                'kode_part' => $part?->kode_part,
-                'reject_qty' => (int) $record->ngt,
-            ];
-        });
-
-    // =========================================
-    // DPPS QC LINE
-    // =========================================
-    $dppsData = DppsAdditional::query()
-        ->whereDate('tanggal_kerja', $tanggal)
-        ->whereRaw(
-            'UPPER(TRIM(proses)) = ?',
-            [$proses]
-        )
-        ->whereRaw(
-            "LOWER(TRIM(COALESCE(keterangan, ''))) NOT LIKE ?",
-            ['after repair - gagal dari proses bpbar%']
-        )
+    $dppsData = $this->dppsRejectQuery($start, $end, $proses)
         ->with('masterPart')
         ->get()
-        ->map(function ($record) {
-            $part = $record->masterPart;
+        ->map(fn ($record) => [
+            'parent_kode' => $record->masterPart?->parent_kode
+                ?: $record->masterPart?->kode_part,
+            'part_name' => $record->masterPart?->part_name,
+            'reject_qty' => (int) $record->qty,
+        ]);
 
-            return [
-                'parent_kode' => $part?->parent_kode
-                    ?: $part?->kode_part,
-                'part_name' => $part?->part_name,
-                'kode_part' => $part?->kode_part,
-                'reject_qty' => (int) $record->qty,
-            ];
-        });
-
-    // =========================================
-    // GABUNG & GROUP PER PARENT KODE
-    // =========================================
     $result = $qcData
         ->concat($dppsData)
         ->groupBy('parent_kode')
-        ->map(function ($items, $parentKode) {
-            $first = $items->first();
-
-            return [
-                'part_name' => $first['part_name'],
-                'kode_part' => $parentKode,
-                'reject_qty' => (int) $items->sum('reject_qty'),
-            ];
-        })
+        ->map(fn ($items, $parentKode) => [
+            'part_name' => $items->first()['part_name'],
+            'kode_part' => (string) $parentKode,
+            'reject_qty' => (int) $items->sum('reject_qty'),
+        ])
         ->filter(fn ($item) => $item['reject_qty'] > 0)
         ->sortByDesc('reject_qty')
-        ->take(10)
         ->values();
 
-    // =========================================
-    // CUMULATIVE PERCENTAGE
-    // =========================================
-    $total = $result->sum('reject_qty');
+    return $this->withCumulative($result);
+}
+
+/**
+ * Total OK (QC RECORD) per parent part dalam rentang tanggal.
+ * Kunci = parent_kode, atau kode_part jika parent_kode kosong
+ * (sama dengan pengelompokan getParetoData()).
+ */
+private function getOkPerParentPart(string $start, string $end, string $proses): array
+{
+    return $this->filterPartProses(
+        QcRecord::query()->whereBetween('tanggal_qc', [$start, $end]),
+        $proses
+    )
+        ->with('masterPart')
+        ->get()
+        ->groupBy(fn ($record) => (string) ($record->masterPart?->parent_kode
+            ?: $record->masterPart?->kode_part))
+        ->map(fn ($items) => (int) $items->sum('ok'))
+        ->toArray();
+}
+
+/**
+ * Pareto jenis reject untuk satu parent part (part reject tertinggi).
+ *
+ * Sumber jenis reject sementara: teks ket_ngt (QC RECORD) dan
+ * keterangan (DPPS QC LINE) apa adanya, lewat normalizeJenisReject().
+ */
+private function getParetoJenisReject(
+    string $start,
+    string $end,
+    string $proses,
+    string $parentKode
+): array {
+    $partFilter = function ($partQuery) use ($proses, $parentKode) {
+        $partQuery
+            ->whereRaw('UPPER(TRIM(proses)) = ?', [$proses])
+            ->where(function ($q) use ($parentKode) {
+                $q->where('parent_kode', $parentKode)
+                    ->orWhere(function ($q2) use ($parentKode) {
+                        $q2->where(function ($q3) {
+                            $q3->whereNull('parent_kode')->orWhere('parent_kode', '');
+                        })->where('kode_part', $parentKode);
+                    });
+            });
+    };
+
+    $qcData = QcRecord::query()
+        ->whereBetween('tanggal_qc', [$start, $end])
+        ->where('ngt', '>', 0)
+        ->whereHas('masterPart', $partFilter)
+        ->get(['ngt', 'ket_ngt'])
+        ->map(fn ($record) => [
+            'jenis' => $this->normalizeJenisReject($record->ket_ngt),
+            'reject_qty' => (int) $record->ngt,
+        ]);
+
+    $dppsData = $this->dppsRejectQuery($start, $end, $proses)
+        ->whereHas('masterPart', $partFilter)
+        ->get(['qty', 'keterangan'])
+        ->map(fn ($record) => [
+            'jenis' => $this->normalizeJenisReject($record->keterangan),
+            'reject_qty' => (int) $record->qty,
+        ]);
+
+    $result = $qcData
+        ->concat($dppsData)
+        ->groupBy('jenis')
+        ->map(fn ($items, $jenis) => [
+            'jenis' => (string) $jenis,
+            'reject_qty' => (int) $items->sum('reject_qty'),
+        ])
+        ->filter(fn ($item) => $item['reject_qty'] > 0)
+        ->sortByDesc('reject_qty')
+        ->values();
+
+    return $this->withCumulative($result);
+}
+
+/**
+ * Satu titik pengelompokan jenis reject.
+ * Jika nanti ada master jenis reject, cukup ubah fungsi ini.
+ */
+private function normalizeJenisReject(?string $text): string
+{
+    $clean = strtoupper(trim(preg_replace('/\s+/', ' ', (string) $text)));
+
+    return $clean !== '' ? $clean : 'TANPA KETERANGAN';
+}
+
+private function withCumulative($items): array
+{
+    $total = $items->sum('reject_qty');
 
     $cumulative = 0;
 
-    return $result->map(function ($item) use ($total, &$cumulative) {
-
+    return $items->map(function ($item) use ($total, &$cumulative) {
         $cumulative += $item['reject_qty'];
 
         $item['cumulative_percent'] = $total > 0
