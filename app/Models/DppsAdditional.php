@@ -12,6 +12,7 @@ class DppsAdditional extends Model
         'lot',
         'proses',
         'qty',
+        'master_reject_id',
         'keterangan',
         'tanggal_kerja',
         'shift_id',
@@ -33,5 +34,10 @@ class DppsAdditional extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
+    }
+
+    public function masterReject(): BelongsTo
+    {
+        return $this->belongsTo(MasterReject::class);
     }
 }

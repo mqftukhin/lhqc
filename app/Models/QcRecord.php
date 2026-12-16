@@ -20,7 +20,9 @@ class QcRecord extends Model
         'lot',
         'ok',
         'ngr',
+        'master_reject_ngr_id',
         'ngt',
+        'master_reject_id',
         'ket_ngr',
         'ket_ngt',
         'ket_losttime',
@@ -48,6 +50,16 @@ class QcRecord extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
+    }
+
+    public function masterReject(): BelongsTo
+    {
+        return $this->belongsTo(MasterReject::class);
+    }
+
+    public function masterRejectNgr(): BelongsTo
+    {
+        return $this->belongsTo(MasterReject::class, 'master_reject_ngr_id');
     }
 
     // Semua transaksi stok yang berhubungan dengan QC ini

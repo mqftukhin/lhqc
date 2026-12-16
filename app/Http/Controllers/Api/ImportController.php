@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MasterOp;
 use App\Models\MasterPart;
+use App\Models\MasterReject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -159,6 +160,101 @@ class ImportController extends Controller
         );
     }
 
+
+
+    /**
+     * Import Master Reject.
+     */
+    public function importMasterReject(Request $request): JsonResponse
+    {
+        $rows = $this->getRows($request);
+
+        $rules = [
+            'jenis_reject' => ['required', 'string', 'max:150'],
+            'proses' => ['required', 'string', 'in:STAMPING,WELDING,SEMUA'],
+        ];
+
+        $labels = [
+            'jenis_reject' => 'Jenis Reject',
+            'proses' => 'Proses',
+        ];
+
+        // Normalisasi dulu (uppercase/trim) agar validasi duplikat akurat.
+        $rows = array_map(function ($row) {
+            $row = is_array($row) ? $row : [];
+            if (isset($row['jenis_reject'])) {
+                $row['jenis_reject'] = MasterReject::normalizeJenis((string) $row['jenis_reject']);
+            }
+            if (isset($row['proses'])) {
+                $row['proses'] = strtoupper(trim((string) $row['proses']));
+            }
+            return $row;
+        }, $rows);
+
+        // Validasi per baris (tanpa uniqueKey tunggal karena uniknya kombinasi proses+jenis).
+        $data = [];
+        $errors = [];
+        $seen = [];
+        foreach ($rows as $index => $row) {
+            $excelRow = $index + 2;
+            $clean = [];
+            foreach (array_keys($rules) as $field) {
+                $value = $row[$field] ?? null;
+                $value = is_scalar($value) ? trim((string) $value) : null;
+                $clean[$field] = $value === '' ? null : $value;
+            }
+            $validator = IlluminateSupportFacadesValidator::make($clean, $rules, [
+                'required' => ':attribute wajib diisi.',
+                'string' => ':attribute harus berupa teks.',
+                'max' => ':attribute maksimal :max karakter.',
+                'in' => ':attribute harus STAMPING, WELDING, atau SEMUA.',
+            ], $labels);
+            if ($validator->fails()) {
+                $errors[] = ['row' => $excelRow, 'messages' => $validator->errors()->all()];
+                continue;
+            }
+            $key = $clean['proses'] . '|' . $clean['jenis_reject'];
+            if (isset($seen[$key])) {
+                $errors[] = ['row' => $excelRow, 'messages' => ["Kombinasi Proses + Jenis Reject \"{$clean['proses']} - {$clean['jenis_reject']}\" duplikat dengan baris {$seen[$key]}."]];
+                continue;
+            }
+            $seen[$key] = $excelRow;
+            $data[] = $clean;
+        }
+
+        if (!empty($errors)) {
+            return $this->errorResponse($errors);
+        }
+
+        $now = now();
+        $data = array_map(fn ($row) => $row + [
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $data);
+
+        $existing = MasterReject::query()
+            ->where(function ($q) use ($data) {
+                foreach ($data as $row) {
+                    $q->orWhere(function ($qq) use ($row) {
+                        $qq->where('proses', $row['proses'])
+                           ->where('jenis_reject', $row['jenis_reject']);
+                    });
+                }
+            })->count();
+
+        DB::transaction(function () use ($data) {
+            foreach (array_chunk($data, 500) as $chunk) {
+                MasterReject::upsert(
+                    $chunk,
+                    ['proses', 'jenis_reject'],
+                    ['is_active', 'updated_at']
+                );
+            }
+        });
+
+        return $this->successResponse('Master Reject', count($data), $existing);
+    }
     /**
      * Validasi struktur request dan ambil baris data.
      */

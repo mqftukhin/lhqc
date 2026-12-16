@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
 import { Pencil, Trash2, Search, RotateCcw, X, Save, AlertTriangle } from '@lucide/vue';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 type SourceType = 'qc_ngt' | 'dpps_manual';
 
@@ -18,6 +20,8 @@ interface DppsRecord {
     lot: string | null;
     proses: string;
     qty: number;
+    master_reject_id?: number | null;
+    jenis_reject?: string | null;
     keterangan: string | null;
     tanggal_qc: string;
     shift: string;
@@ -38,6 +42,16 @@ const sourceLabels: Record<SourceType, string> = {
 
 const data = ref<DppsRecord[]>([]);
 const lineOptions = ref<string[]>([]);
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(data);
 const getToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 
 const tanggalMulai = ref(getToday());
@@ -55,7 +69,20 @@ const successMessage = ref('');
 const showEditModal = ref(false);
 const showDeleteModal = ref(false);
 const selectedRecord = ref<DppsRecord | null>(null);
-const editForm = ref<EditForm>({ qty: 0, keterangan: '' });
+const editForm = ref<EditForm>({ qty: 0, master_reject_id: '', keterangan: '' });
+const rejectOptions = ref<MasterRejectOption[]>([]);
+const loadingReject = ref(false);
+
+async function loadRejectOptions(proses?: string | null) {
+    rejectOptions.value = [];
+    if (!proses) return;
+    loadingReject.value = true;
+    try {
+        const res = await axios.get('/api/master-rejects/options', { params: { proses } });
+        rejectOptions.value = res.data.data ?? [];
+    } catch { rejectOptions.value = []; }
+    finally { loadingReject.value = false; }
+}
 
 const totalQty = computed(() => data.value.reduce((total, item) => total + Number(item.qty || 0), 0));
 const formatQty = (value: number) => Number(value || 0).toLocaleString('id-ID');
@@ -83,6 +110,7 @@ async function getData() {
         });
         data.value = response.data.data ?? [];
         lineOptions.value = response.data.line_options ?? [];
+        resetPage();
     } catch (error: any) {
         errorMessage.value = error.response?.data?.message ?? 'Gagal mengambil data DPPS RECORD.';
         data.value = [];
@@ -103,8 +131,9 @@ function resetFilter() {
 
 function editRecord(item: DppsRecord) {
     selectedRecord.value = item;
-    editForm.value = { qty: Number(item.qty), keterangan: item.keterangan ?? '' };
+    editForm.value = { qty: Number(item.qty), master_reject_id: (item.master_reject_id ?? '') as any, keterangan: item.keterangan ?? '' };
     errorMessage.value = '';
+    void loadRejectOptions(item.proses || undefined);
     showEditModal.value = true;
 }
 
@@ -125,17 +154,19 @@ async function saveEdit() {
     saving.value = true;
     errorMessage.value = '';
     try {
-        if (item.source_type === 'qc_ngt') {
+                if (item.source_type === 'qc_ngt') {
             await axios.put(`/api/qc-records/${item.source_id}/ngt`, {
                 ngt: editForm.value.qty,
+                master_reject_id: editForm.value.master_reject_id === '' ? null : Number(editForm.value.master_reject_id),
                 ket_ngt: editForm.value.keterangan,
             });
         } else {
             await axios.put(`/api/dpps-additionals/${item.source_id}`, {
                 kode_part: item.kode_part,
                 lot: item.lot,
-                proses: item.proses,
+                proses: item.proses ?? '',
                 qty: editForm.value.qty,
+                master_reject_id: editForm.value.master_reject_id === '' ? null : Number(editForm.value.master_reject_id),
                 keterangan: editForm.value.keterangan,
             });
         }
@@ -259,15 +290,15 @@ onMounted(getData);
                             <th class="px-4 py-3 text-left font-semibold text-gray-700">Proses</th>
                             <th class="px-4 py-3 text-right font-semibold text-gray-700">Qty</th>
                             <th class="px-4 py-3 text-left font-semibold text-gray-700">Lot No.</th>
-                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Keterangan (NG)</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Jenis Reject</th>
                             <th class="px-4 py-3 text-center font-semibold text-gray-700">Shift</th>
                             <th v-if="isAdmin" class="px-4 py-3 text-center font-semibold text-gray-700">ACTION</th>
                         </tr></thead>
                         <tbody class="divide-y divide-gray-200">
                             <tr v-if="loading"><td :colspan="isAdmin ? 11 : 10" class="px-4 py-10 text-center text-gray-500">Memuat data DPPS RECORD...</td></tr>
                             <tr v-else-if="data.length === 0"><td :colspan="isAdmin ? 11 : 10" class="px-4 py-10 text-center text-gray-500">Tidak ada data DPPS RECORD.</td></tr>
-                            <tr v-for="(item, index) in data" v-else :key="item.id" class="transition hover:bg-gray-50">
-                                <td class="px-4 py-3 text-center text-gray-600">{{ index + 1 }}</td>
+                            <tr v-for="(item, index) in paginated" v-else :key="item.id" class="transition hover:bg-gray-50">
+                                <td class="px-4 py-3 text-center text-gray-600">{{ startData + index }}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ formatDate(item.tanggal_qc) }}</td>
                                 <td class="px-4 py-3"><span class="inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold" :class="{'bg-blue-50 text-blue-700': item.source_type === 'qc_ngt', 'bg-purple-50 text-purple-700': item.source_type === 'dpps_manual'}">{{ sourceLabels[item.source_type] }}</span></td>
                                 <td class="px-4 py-3 text-gray-700">{{ item.part_name || '-' }}</td>
@@ -275,7 +306,7 @@ onMounted(getData);
                                 <td class="px-4 py-3 text-gray-700">{{ item.proses || '-' }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-gray-900">{{ formatQty(item.qty) }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ item.lot || '-' }}</td>
-                                <td class="px-4 py-3 text-gray-700">{{ item.keterangan || '-' }}</td>
+                                <td class="px-4 py-3 text-gray-700">{{ item.jenis_reject || item.keterangan || '-' }}</td>
                                 <td class="px-4 py-3 text-center text-gray-700">{{ item.shift || '-' }}</td>
                                 <td v-if="isAdmin" class="px-4 py-3"><div class="flex items-center justify-center gap-2">
                                     <button type="button" title="Edit" @click="editRecord(item)" class="rounded-md p-2 text-blue-600 transition hover:bg-blue-50"><Pencil class="h-4 w-4" /></button>
@@ -285,6 +316,15 @@ onMounted(getData);
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="data.length"
+                    @update:page="changePage"
+                />
 
                 <!-- SUMMARY -->
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -309,7 +349,15 @@ onMounted(getData);
                         <div><label class="mb-1.5 block text-sm font-medium text-gray-700">Lot No.</label><input :value="selectedRecord.lot || '-'" disabled class="h-10 w-full rounded-lg border border-gray-300 bg-gray-100 px-3 text-sm text-gray-600" /></div>
                     </div>
                     <div><label class="mb-1.5 block text-sm font-medium text-gray-700">Qty</label><input v-model.number="editForm.qty" type="number" min="0" step="1" class="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" /></div>
-                    <div><label class="mb-1.5 block text-sm font-medium text-gray-700">Keterangan (NG)</label><textarea v-model="editForm.keterangan" rows="3" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="Masukkan keterangan..."></textarea></div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700">Jenis Reject <span class="text-red-500">*</span></label>
+                        <select v-model="editForm.master_reject_id" :disabled="saving || loadingReject" class="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100">
+                            <option value="">{{ loadingReject ? 'Memuat jenis reject...' : 'Pilih jenis reject' }}</option>
+                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ selectedRecord?.proses ?? '-' }}). Pilihan SEMUA berlaku untuk semua proses.</p>
+                    </div>
+
                     <div v-if="selectedRecord.source_type === 'qc_ngt'" class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-700">Perubahan hanya berlaku untuk Qty NGT dan Keterangan NGT. Data OK dan NGR tidak akan diubah.</div>
                 </div>
                 <div class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">

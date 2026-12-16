@@ -50,7 +50,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function isOperator(): bool
     {
-        return $this->role === 'operator';
+        return $this->isOperator1() || $this->isOperator2();
+    }
+
+    public function isOperator1(): bool
+    {
+        return $this->role === 'operator_1';
+    }
+
+    public function isOperator2(): bool
+    {
+        return $this->role === 'operator_2';
     }
 
     public function isViewer(): bool

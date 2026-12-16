@@ -19,6 +19,14 @@ interface MasterOp {
     name_op: string;
 }
 
+// Master Reject
+interface MasterRejectOption { id: number; jenis_reject: string; proses: string }
+const rejectOptions = ref<MasterRejectOption[]>([]);
+const loadingReject = ref(false);
+const masterRejectId = ref<number | ''>('');
+const masterRejectNgrId = ref<number | ''>('');
+
+
 // Master Part
 const kodePart = ref('');
 const part = ref<MasterPart | null>(null);
@@ -61,12 +69,33 @@ function formatLotDate(date: string): string {
     return `${day}${month}${year.slice(-2)}`;
 }
 
+async function loadRejectOptions(proses?: string | null) {
+    rejectOptions.value = [];
+    masterRejectId.value = '';
+    masterRejectNgrId.value = '';
+    masterRejectNgrId.value = '';
+    if (!proses) return;
+    loadingReject.value = true;
+    try {
+        const res = await axios.get('/api/master-rejects/options', { params: { proses } });
+        rejectOptions.value = res.data.data ?? [];
+    } catch {
+        rejectOptions.value = [];
+    } finally {
+        loadingReject.value = false;
+    }
+}
+
 // Cari Master Part
 async function cariPart() {
     const kode = kodePart.value.trim();
 
     if (!kode) {
         part.value = null;
+        rejectOptions.value = [];
+        masterRejectId.value = '';
+        masterRejectNgrId.value = '';
+        masterRejectNgrId.value = '';
         errorMessage.value = 'Kode part wajib diisi.';
         return;
     }
@@ -81,8 +110,11 @@ async function cariPart() {
         );
 
         part.value = response.data.data ?? response.data;
+        await loadRejectOptions(part.value?.proses ?? null);
     } catch (error: any) {
         part.value = null;
+        rejectOptions.value = [];
+        masterRejectId.value = '';
 
         if (error.response?.status === 404) {
             errorMessage.value = `Kode part "${kode}" tidak ditemukan.`;
@@ -215,6 +247,7 @@ async function simpanData() {
             ket_ngr: ketNgr.value.trim() || null,
 
             ngt: Number(ngt.value) || 0,
+            master_reject_id: masterRejectId.value === '' ? null : Number(masterRejectId.value),
             ket_ngt: ketNgt.value.trim() || null,
 
             ket_losttime: ketLosttime.value.trim() || null,
@@ -256,6 +289,8 @@ async function simpanData() {
 function resetForm() {
     kodePart.value = '';
     part.value = null;
+    rejectOptions.value = [];
+    masterRejectId.value = '';
 
     idOp.value = '';
     operator.value = null;
@@ -268,9 +303,12 @@ function resetForm() {
     ok.value = 0;
 
     ngr.value = 0;
+    masterRejectNgrId.value = '';
     ketNgr.value = '';
 
     ngt.value = 0;
+    masterRejectId.value = '';
+    masterRejectNgrId.value = '';
     ketNgt.value = '';
 
     ketLosttime.value = '';
@@ -535,18 +573,20 @@ function resetForm() {
                             />
                         </div>
 
-                        <!-- Keterangan NG Repair -->
+                        <!-- Jenis Reject (NG Repair) -->
                         <div>
                             <label class="mb-1 block text-sm font-medium text-gray-700">
-                                Ket. NG Repair
+                                Jenis Reject (NG Repair) <span v-if="Number(ngr) > 0" class="text-red-500">*</span>
                             </label>
-
-                            <textarea
-                                v-model="ketNgr"
-                                rows="1"
-                                placeholder="Keterangan NG Repair"
-                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            ></textarea>
+                            <select
+                                v-model="masterRejectNgrId"
+                                :disabled="!partFound || loadingReject"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                            >
+                                <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
+                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Wajib diisi saat NG Repair &gt; 0. Opsi mengikuti proses part.</p>
                         </div>
 
                         <!-- NG Total -->
@@ -564,19 +604,23 @@ function resetForm() {
                             />
                         </div>
 
-                        <!-- Keterangan NG Total -->
+                        <!-- Jenis Reject (NGT) -->
                         <div>
                             <label class="mb-1 block text-sm font-medium text-gray-700">
-                                Ket. NG Total
+                                Jenis Reject (NGT) <span v-if="Number(ngt) > 0" class="text-red-500">*</span>
                             </label>
-
-                            <textarea
-                                v-model="ketNgt"
-                                rows="1"
-                                placeholder="Keterangan NG Total"
-                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            ></textarea>
+                            <select
+                                v-model="masterRejectId"
+                                :disabled="!partFound || loadingReject"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                            >
+                                <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
+                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses part{{ part?.proses ? ' (' + part.proses + ')' : '' }}. Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>
+
+
 
                         <!-- Losttime -->
                         <div>

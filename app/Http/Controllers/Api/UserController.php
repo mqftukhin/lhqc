@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class UserController extends Controller
 {
-    private const ROLES = ['admin', 'operator', 'viewer'];
+    private const ROLES = ['admin', 'operator_1', 'operator_2', 'viewer'];
 
     private const MESSAGES = [
         'required' => ':attribute wajib diisi.',

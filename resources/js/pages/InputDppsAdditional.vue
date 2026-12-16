@@ -15,7 +15,9 @@ interface MasterPart {
     kode_part: string;
     part_name: string;
     part_number: string;
+    proses?: string | null;
 }
+interface MasterRejectOption { id: number; jenis_reject: string; proses: string }
 
 const kodePart = ref('');
 const masterPart = ref<MasterPart | null>(null);
@@ -23,6 +25,9 @@ const masterPart = ref<MasterPart | null>(null);
 const tanggalLot = ref('');
 const qty = ref<number | null>(null);
 const keterangan = ref('');
+const rejectOptions = ref<MasterRejectOption[]>([]);
+const masterRejectId = ref<number | ''>('');
+const loadingReject = ref(false);
 
 const loadingPart = ref(false);
 const saving = ref(false);
@@ -39,10 +44,24 @@ function formatTanggalLot(tanggal: string): string {
     return `${hari}${bulan}${tahun.slice(-2)}`;
 }
 
+async function loadRejectOptions(proses?: string | null) {
+    rejectOptions.value = [];
+    masterRejectId.value = '';
+    if (!proses) return;
+    loadingReject.value = true;
+    try {
+        const res = await axios.get('/api/master-rejects/options', { params: { proses } });
+        rejectOptions.value = res.data.data ?? [];
+    } catch { rejectOptions.value = []; }
+    finally { loadingReject.value = false; }
+}
+
 async function searchPart() {
     successMessage.value = '';
     errorMessage.value = '';
     masterPart.value = null;
+    rejectOptions.value = [];
+    masterRejectId.value = '';
 
     if (!kodePart.value.trim()) {
         errorMessage.value = 'Kode Part wajib diisi.';
@@ -66,9 +85,11 @@ async function searchPart() {
             kode_part: result.kode_part,
             part_name: result.part_name,
             part_number: result.part_number,
+            proses: result.proses ?? null,
         };
 
         kodePart.value = result.kode_part;
+        await loadRejectOptions(masterPart.value.proses ?? null);
     } catch (error: any) {
         masterPart.value = null;
 
@@ -87,6 +108,8 @@ function resetForm() {
     tanggalLot.value = '';
     qty.value = null;
     keterangan.value = '';
+    rejectOptions.value = [];
+    masterRejectId.value = '';
 
     successMessage.value = '';
     errorMessage.value = '';
@@ -121,8 +144,9 @@ async function saveData() {
         const response = await axios.post('/api/dpps-additionals', {
             kode_part: masterPart.value.kode_part,
             lot: formatTanggalLot(tanggalLot.value),
-            proses: '',
+            proses: masterPart.value.proses ?? '',
             qty: qty.value,
+            master_reject_id: masterRejectId.value === '' ? null : Number(masterRejectId.value),
             keterangan: keterangan.value.trim() || null,
         });
 
@@ -135,6 +159,8 @@ async function saveData() {
         tanggalLot.value = '';
         qty.value = null;
         keterangan.value = '';
+        rejectOptions.value = [];
+        masterRejectId.value = '';
     } catch (error: any) {
         const errors = error.response?.data?.errors;
 
@@ -277,20 +303,23 @@ async function saveData() {
                         />
                     </div>
 
-                    <!-- KETERANGAN -->
-                    <div>
+                                        <!-- JENIS REJECT -->
+                    <div class="md:col-span-2">
                         <label class="mb-2 block text-sm font-medium text-gray-700">
-                            Keterangan
+                            Jenis Reject <span class="text-red-500">*</span>
                         </label>
-
-                        <input
-                            v-model="keterangan"
-                            type="text"
-                            maxlength="1000"
-                            placeholder="Masukkan Keterangan"
-                            class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
+                        <select
+                            v-model="masterRejectId"
+                            :disabled="!masterPart || loadingReject || saving"
+                            class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                        >
+                            <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (masterPart ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
+                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses part{{ masterPart?.proses ? ' (' + masterPart.proses + ')' : '' }}. Pilihan SEMUA berlaku untuk semua proses.</p>
                     </div>
+
+
 
                 </div>
 

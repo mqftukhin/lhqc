@@ -11,6 +11,8 @@ import {
     Trash2,
     X,
 } from '@lucide/vue';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 // Kolom template import Excel
 const importColumns: ImportColumn[] = [
@@ -30,6 +32,16 @@ interface MasterOpForm {
 }
 
 const masterOps = ref<MasterOp[]>([]);
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(masterOps);
 
 const loading = ref(false);
 const saving = ref(false);
@@ -65,6 +77,7 @@ async function getMasterOps() {
         });
 
         masterOps.value = response.data.data ?? [];
+        resetPage();
     } catch (error: any) {
         errorMessage.value =
             error.response?.data?.message ??
@@ -527,13 +540,13 @@ onMounted(() => {
 
                             <!-- Data -->
                             <tr
-                                v-for="(item, index) in masterOps"
+                                v-for="(item, index) in paginated"
                                 v-else
                                 :key="item.id"
                                 class="hover:bg-gray-50"
                             >
                                 <td class="px-4 py-3 text-gray-700">
-                                    {{ index + 1 }}
+                                    {{ startData + index }}
                                 </td>
 
                                 <td class="px-4 py-3 font-medium text-gray-900">
@@ -572,6 +585,15 @@ onMounted(() => {
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="masterOps.length"
+                    @update:page="changePage"
+                />
 
                 <!-- Total -->
                 <div class="mt-4 text-sm text-gray-500">

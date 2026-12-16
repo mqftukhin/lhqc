@@ -3,6 +3,8 @@
 import { computed, ref, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 interface Part {
     id: number;
@@ -60,6 +62,22 @@ interface StockSummaryItem {
 const stockSummary = ref<StockSummaryItem[]>([]);
 const summaryLoading = ref(false);
 const summaryError = ref('');
+
+const stockSummaryTampil = computed(() =>
+    stockSummary.value.filter((item) => item.before_check > 0),
+);
+
+const {
+    currentPage: summaryPage,
+    totalPages: summaryTotalPages,
+    paginated: summaryPaginated,
+    startData: summaryStartData,
+    endData: summaryEndData,
+    changePage: changeSummaryPage,
+    resetPage: resetSummaryPage,
+} = useTablePagination(stockSummaryTampil);
+
+watch(stockSummary, () => resetSummaryPage());
 
 const fetchStockSummary = async () => {
     summaryLoading.value = true;
@@ -385,7 +403,7 @@ fetchStockSummary();
 
                         <tbody>
                             <tr
-                               v-for="item in stockSummary.filter(item => item.before_check > 0)"
+                               v-for="item in summaryPaginated"
                                 :key="item.id"
                                 class="border-b border-slate-100 hover:bg-slate-50"
                             >
@@ -400,7 +418,7 @@ fetchStockSummary();
                                 </td>
                             </tr>
 
-                            <tr v-if="stockSummary.length === 0">
+                            <tr v-if="stockSummaryTampil.length === 0">
                                 <td
                                     colspan="3"
                                     class="px-6 py-8 text-center text-slate-500"
@@ -410,6 +428,20 @@ fetchStockSummary();
                             </tr>
                         </tbody>
                     </table>
+                </div>
+
+                <div
+                    v-if="!summaryLoading && !summaryError"
+                    class="px-6 pb-4"
+                >
+                    <TablePagination
+                        :page="summaryPage"
+                        :total-pages="summaryTotalPages"
+                        :start-data="summaryStartData"
+                        :end-data="summaryEndData"
+                        :total="stockSummaryTampil.length"
+                        @update:page="changeSummaryPage"
+                    />
                 </div>
             </div>
 

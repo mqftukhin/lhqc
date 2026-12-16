@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import axios from 'axios';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 interface MasterPart {
     id: number;
@@ -34,6 +36,16 @@ const search = ref('');
 
 const records = ref<BpbwipRecord[]>([]);
 const hasSearched = ref(false);
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(records);
 
 const loadingPart = ref(false);
 const loadingRecords = ref(false);
@@ -99,6 +111,7 @@ async function ambilRiwayat() {
         });
 
         records.value = response.data.data ?? [];
+        resetPage();
     } catch (error: any) {
         errorMessage.value =
             error.response?.data?.message ??
@@ -467,12 +480,12 @@ function formatQty(value: number) {
                             </tr>
 
                             <tr
-                                v-for="(record, index) in records"
+                                v-for="(record, index) in paginated"
                                 :key="record.id"
                                 class="border-b border-gray-100 hover:bg-gray-50"
                             >
                                 <td class="px-4 py-3">
-                                    {{ index + 1 }}
+                                    {{ startData + index }}
                                 </td>
 
                                 <td class="whitespace-nowrap px-4 py-3">
@@ -502,6 +515,15 @@ function formatQty(value: number) {
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="records.length"
+                    @update:page="changePage"
+                />
             </div>
         </div>
     </div>

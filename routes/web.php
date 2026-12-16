@@ -1,59 +1,102 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Laravel\Fortify\Features;
 
-// Semua halaman berikut membutuhkan login.
-Route::middleware('auth')->group(function () {
+Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    }
 
-    // Dashboard: semua role yang login.
-    Route::get('/', function () {
+    return redirect()->route('login');
+})->name('home');
+
+// Pintu masuk utama setelah login - arahkan ke halaman sesuai role.
+Route::get('dashboard', function () {
+    $role = Auth::user()?->role;
+
+    return match ($role) {
+        'admin' => Inertia::render('Dashboard'),
+        'operator_1' => redirect()->route('input'),
+        'operator_2' => redirect()->route('bpbwip'),
+        'viewer' => Inertia::render('Dashboard'),
+        default => Inertia::render('Dashboard'),
+    };
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+
+    // Dashboard Monitoring: Admin dan Viewer saja.
+    Route::get('dashboard', function () {
         return Inertia::render('Dashboard');
-    })->middleware('role:admin,operator,viewer')->name('home');
+    })->middleware('role:admin,viewer')->name('dashboard');
 
-    // Monitoring harian: semua role yang login.
-    Route::get('/monitoring-harian', function () {
-        return Inertia::render('MonitoringHarian');
-    })->middleware('role:admin,operator,viewer')->name('monitoring-harian');
+    // Khusus Admin & Viewer.
+    Route::middleware('role:admin,viewer')->group(function () {
+        Route::get('/monitoring-harian', function () {
+            return Inertia::render('MonitoringHarian');
+        })->name('monitoring-harian');
 
-    // Input: Admin dan Operator.
-    Route::get('/input', function () {
-        return Inertia::render('Input');
-    })->middleware('role:admin,operator')->name('input');
-    Route::get('/bpbwip', function () {
-        return Inertia::render('Bpbwip');
-    })->middleware('role:admin,operator')->name('bpbwip');
-    Route::get('/input-dpps-additional', function () {
-        return Inertia::render('InputDppsAdditional');
-    })->middleware('role:admin,operator')->name('input-dpps-additional');
-
-    // Laporan: semua role yang login.
-    Route::middleware('role:admin,operator,viewer')->group(function () {
-        Route::get('/bpbfg', function () {
-            return Inertia::render('Bpbfg');
-        })->name('bpbfg');
-
-        Route::get('/bpbr', function () {
-            return Inertia::render('Bpbr');
-        })->name('bpbr');
-
-        Route::get('/dpps', function () {
-            return Inertia::render('Dpps');
-        })->name('dpps');
+        Route::get('/kartu-stok', function () {
+            return Inertia::render('KartuStok');
+        })->name('kartu-stok');
     });
 
-        // Input After Repair: Admin dan Viewer.
+    // BPBWIP (Work In Process): Admin dan Operator 2.
+    Route::get('/bpbwip', function () {
+        return Inertia::render('Bpbwip');
+    })->middleware('role:admin,operator_2')->name('bpbwip');
+
+    // BPBAR (After Repair): Admin dan Operator 2.
     Route::get('/after-repair', function () {
         return Inertia::render('AfterRepair');
-    })->middleware('role:admin,viewer')->name('after-repair');
+    })->middleware('role:admin,operator_2')->name('after-repair');
 
-    // Report After Repair: khusus Admin.
-    Route::get('/report-after-repair', function () {
-        return Inertia::render('ReportAfterRepair');
-    })->middleware('role:admin')->name('report-after-repair');
+    // BPBFG (Finish Good): Admin, Operator 1, dan Viewer.
+    Route::get('/bpbfg', function () {
+        return Inertia::render('Bpbfg');
+    })->middleware('role:admin,operator_1,viewer')->name('bpbfg');
+
+    // Input QC: Admin dan Operator 1 saja.
+    Route::middleware('role:admin,operator_1')->group(function () {
+        Route::get('/input', function () {
+            return Inertia::render('Input');
+        })->name('input');
+
+        // Monitoring JIG INSP: Admin dan Operator 1.
+        Route::get('/monitoring-jig-insp', function () {
+            return Inertia::render('MonitoringJigInsp');
+        })->name('monitoring-jig-insp');
+
+        // Preventive JIG: Admin dan Operator 1.
+        Route::get('/preventive-jig', function () {
+            return Inertia::render('PreventiveJig');
+        })->name('preventive-jig');
+
+        // QC Line DPPS (NG Total): Admin dan Operator 1 saja.
+        Route::get('/input-dpps-additional', function () {
+            return Inertia::render('InputDppsAdditional');
+        })->name('input-dpps-additional');
+    });
+
+    // BPBR (Repair): Admin, Operator 1, dan Operator 2.
+    Route::get('/bpbr', function () {
+        return Inertia::render('Bpbr');
+    })->middleware('role:admin,operator_1,operator_2')->name('bpbr');
+
+    // DPPS (NG Total): semua role.
+    Route::get('/dpps', function () {
+        return Inertia::render('Dpps');
+    })->middleware('role:admin,operator_1,operator_2,viewer')->name('dpps');
 
     // Khusus Admin.
     Route::middleware('role:admin')->group(function () {
+        Route::get('/report-after-repair', function () {
+            return Inertia::render('ReportAfterRepair');
+        })->name('report-after-repair');
+
         Route::get('/qc-record', function () {
             return Inertia::render('QcRecord');
         })->name('qc-record');
@@ -66,13 +109,18 @@ Route::middleware('auth')->group(function () {
             return Inertia::render('MasterOp');
         })->name('master-op');
 
+        Route::get('/master-reject', function () {
+            return Inertia::render('MasterReject');
+        })->name('master-reject');
+
+        Route::get('/master-jig', function () {
+            return Inertia::render('MasterJig');
+        })->name('master-jig');
+
         Route::get('/pengaturan-akun', function () {
             return Inertia::render('PengaturanAkun');
         })->name('pengaturan-akun');
     });
-
-    // Kartu Stok: semua role yang login.
-Route::get('/kartu-stok', function () {
-    return Inertia::render('KartuStok');
-})->middleware('role:admin,operator,viewer')->name('kartu-stok');
 });
+
+require __DIR__ . '/settings.php';

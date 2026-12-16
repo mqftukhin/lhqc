@@ -155,7 +155,7 @@ public function dpps(Request $request)
     // =========================================
     // QC NG TOTAL (NGT)
     // =========================================
-    $qcQuery = QcRecord::with(['masterPart', 'shift'])
+    $qcQuery = QcRecord::with(['masterPart', 'shift', 'masterReject'])
         ->where('ngt', '>', 0);
 
     if ($request->filled('tanggal_mulai')) {
@@ -200,6 +200,8 @@ public function dpps(Request $request)
                 'lot' => $record->lot,
                 'proses' => $record->masterPart?->proses,
                 'qty' => (int) $record->ngt,
+                'master_reject_id' => $record->master_reject_id,
+                'jenis_reject' => $record->masterReject?->jenis_reject,
                 'keterangan' => $record->ket_ngt,
                 'tanggal_qc' => $record->tanggal_qc?->toDateString(),
                 'shift' => $record->shift?->nama_shift,
@@ -211,7 +213,7 @@ public function dpps(Request $request)
     // DPPS QC LINE (MANUAL)
     // BPBAR NG TOTAL DIKECUALIKAN
     // =========================================
-    $additionalQuery = DppsAdditional::with(['masterPart', 'shift'])
+    $additionalQuery = DppsAdditional::with(['masterPart', 'shift', 'masterReject'])
         ->whereRaw(
             "LOWER(TRIM(COALESCE(keterangan, ''))) NOT LIKE ?",
             ['after repair - gagal dari proses bpbar%']
@@ -690,73 +692,87 @@ private function getOkPerParentPart(string $start, string $end, string $proses):
         ->toArray();
 }
 
-/**
- * Pareto jenis reject untuk satu parent part (part reject tertinggi).
- *
- * Sumber jenis reject sementara: teks ket_ngt (QC RECORD) dan
- * keterangan (DPPS QC LINE) apa adanya, lewat normalizeJenisReject().
- */
-private function getParetoJenisReject(
-    string $start,
-    string $end,
-    string $proses,
-    string $parentKode
-): array {
-    $partFilter = function ($partQuery) use ($proses, $parentKode) {
-        $partQuery
-            ->whereRaw('UPPER(TRIM(proses)) = ?', [$proses])
-            ->where(function ($q) use ($parentKode) {
-                $q->where('parent_kode', $parentKode)
-                    ->orWhere(function ($q2) use ($parentKode) {
-                        $q2->where(function ($q3) {
-                            $q3->whereNull('parent_kode')->orWhere('parent_kode', '');
-                        })->where('kode_part', $parentKode);
-                    });
-            });
-    };
+    /**
+     * Pareto jenis reject untuk satu parent part (part reject tertinggi).
+     *
+     * Sumber utama: master_rejects (master_reject_id). Fallback: teks
+     * ket_ngt/keterangan yang dinormalisasi untuk data lama.
+     */
+    private function getParetoJenisReject(
+        string $start,
+        string $end,
+        string $proses,
+        string $parentKode
+    ): array {
+        $partFilter = function ($partQuery) use ($proses, $parentKode) {
+            $partQuery
+                ->whereRaw('UPPER(TRIM(proses)) = ?', [$proses])
+                ->where(function ($q) use ($parentKode) {
+                    $q->where('parent_kode', $parentKode)
+                        ->orWhere(function ($q2) use ($parentKode) {
+                            $q2->where(function ($q3) {
+                                $q3->whereNull('parent_kode')->orWhere('parent_kode', '');
+                            })->where('kode_part', $parentKode);
+                        });
+                });
+        };
 
-    $qcData = QcRecord::query()
-        ->whereBetween('tanggal_qc', [$start, $end])
-        ->where('ngt', '>', 0)
-        ->whereHas('masterPart', $partFilter)
-        ->get(['ngt', 'ket_ngt'])
-        ->map(fn ($record) => [
-            'jenis' => $this->normalizeJenisReject($record->ket_ngt),
-            'reject_qty' => (int) $record->ngt,
-        ]);
+        $qcData = QcRecord::query()
+            ->whereBetween('tanggal_qc', [$start, $end])
+            ->where('ngt', '>', 0)
+            ->whereHas('masterPart', $partFilter)
+            ->with('masterReject:id,jenis_reject')
+            ->get(['ngt', 'ket_ngt', 'master_reject_id'])
+            ->map(fn ($record) => [
+                'jenis' => $this->resolveJenisReject($record->masterReject?->jenis_reject, $record->ket_ngt),
+                'reject_qty' => (int) $record->ngt,
+            ]);
 
-    $dppsData = $this->dppsRejectQuery($start, $end, $proses)
-        ->whereHas('masterPart', $partFilter)
-        ->get(['qty', 'keterangan'])
-        ->map(fn ($record) => [
-            'jenis' => $this->normalizeJenisReject($record->keterangan),
-            'reject_qty' => (int) $record->qty,
-        ]);
+        $dppsData = $this->dppsRejectQuery($start, $end, $proses)
+            ->whereHas('masterPart', $partFilter)
+            ->with('masterReject:id,jenis_reject')
+            ->get(['qty', 'keterangan', 'master_reject_id'])
+            ->map(fn ($record) => [
+                'jenis' => $this->resolveJenisReject($record->masterReject?->jenis_reject, $record->keterangan),
+                'reject_qty' => (int) $record->qty,
+            ]);
 
-    $result = $qcData
-        ->concat($dppsData)
-        ->groupBy('jenis')
-        ->map(fn ($items, $jenis) => [
-            'jenis' => (string) $jenis,
-            'reject_qty' => (int) $items->sum('reject_qty'),
-        ])
-        ->filter(fn ($item) => $item['reject_qty'] > 0)
-        ->sortByDesc('reject_qty')
-        ->values();
+        $result = $qcData
+            ->concat($dppsData)
+            ->groupBy('jenis')
+            ->map(fn ($items, $jenis) => [
+                'jenis' => (string) $jenis,
+                'reject_qty' => (int) $items->sum('reject_qty'),
+            ])
+            ->filter(fn ($item) => $item['reject_qty'] > 0)
+            ->sortByDesc('reject_qty')
+            ->values();
 
-    return $this->withCumulative($result);
-}
+        return $this->withCumulative($result);
+    }
 
-/**
- * Satu titik pengelompokan jenis reject.
- * Jika nanti ada master jenis reject, cukup ubah fungsi ini.
- */
-private function normalizeJenisReject(?string $text): string
-{
-    $clean = strtoupper(trim(preg_replace('/\s+/', ' ', (string) $text)));
+    /**
+     * Pakai nama master reject bila ada; fallback ke teks keterangan lama.
+     */
+    private function resolveJenisReject(?string $masterJenis, ?string $text): string
+    {
+        $master = strtoupper(trim((string) $masterJenis));
+        if ($master !== '') {
+            return $master;
+        }
 
-    return $clean !== '' ? $clean : 'TANPA KETERANGAN';
-}
+        return $this->normalizeJenisReject($text);
+    }
+
+    /**
+     * Satu titik pengelompokan jenis reject (fallback data lama).
+     */
+    private function normalizeJenisReject(?string $text): string
+    {
+        $clean = strtoupper(trim(preg_replace('/\s+/', ' ', (string) $text)));
+
+        return $clean !== '' ? $clean : 'TANPA KETERANGAN';
+    }
 
 private function withCumulative($items): array
 {

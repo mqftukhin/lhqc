@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 import {
     Eye,
     EyeOff,
@@ -12,7 +14,7 @@ import {
     X,
 } from '@lucide/vue';
 
-type Role = 'admin' | 'operator' | 'viewer';
+type Role = 'admin' | 'operator_1' | 'operator_2' | 'viewer';
 
 interface UserAccount {
     id: number;
@@ -34,13 +36,15 @@ interface UserForm {
 
 const roleOptions: { value: Role; label: string; description: string }[] = [
     { value: 'admin', label: 'Administrator', description: 'Akses penuh, termasuk pengaturan akun' },
-    { value: 'operator', label: 'Operator', description: 'Input QC, BPBFG, BPBR, DPPS, QC Line DPPS' },
-    { value: 'viewer', label: 'Viewer', description: 'BPBWIP, BPBAR, DPPS' },
+    { value: 'operator_1', label: 'Operator 1', description: 'Input QC Final, BPBFG, BPBR, DPPS, QC Line DPPS' },
+    { value: 'operator_2', label: 'Operator 2', description: 'BPBWIP, BPBAR, BPBR, DPPS' },
+    { value: 'viewer', label: 'Viewer', description: 'Dashboard, Monitoring Harian, BPBFG, DPPS, Kartu Stock (hanya melihat)' },
 ];
 
 const roleBadge: Record<Role, string> = {
     admin: 'bg-purple-100 text-purple-700',
-    operator: 'bg-blue-100 text-blue-700',
+    operator_1: 'bg-blue-100 text-blue-700',
+    operator_2: 'bg-teal-100 text-teal-700',
     viewer: 'bg-gray-100 text-gray-700',
 };
 
@@ -67,7 +71,7 @@ const emptyForm = (): UserForm => ({
     name: '',
     username: '',
     email: '',
-    role: 'operator',
+    role: 'operator_1',
     password: '',
     password_confirmation: '',
 });
@@ -84,6 +88,18 @@ const filteredUsers = computed(() => {
             .some((value) => value.toLowerCase().includes(keyword)),
     );
 });
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(filteredUsers);
+
+watch(search, () => resetPage());
 
 function firstError(error: any, fallback: string): string {
     const errors = error.response?.data?.errors;
@@ -106,6 +122,7 @@ async function getUsers() {
 
         users.value = response.data.data ?? [];
         currentUserId.value = response.data.current_user_id ?? null;
+        resetPage();
     } catch (error: any) {
         errorMessage.value = firstError(error, 'Gagal mengambil data akun.');
     } finally {
@@ -545,12 +562,12 @@ onMounted(() => {
                             </tr>
 
                             <tr
-                                v-for="(user, index) in filteredUsers"
+                                v-for="(user, index) in paginated"
                                 v-else
                                 :key="user.id"
                                 class="hover:bg-gray-50"
                             >
-                                <td class="px-4 py-3 text-gray-700">{{ index + 1 }}</td>
+                                <td class="px-4 py-3 text-gray-700">{{ startData + index }}</td>
 
                                 <td class="px-4 py-3 font-medium text-gray-900">
                                     {{ user.name }}
@@ -611,6 +628,15 @@ onMounted(() => {
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="filteredUsers.length"
+                    @update:page="changePage"
+                />
             </div>
         </div>
 

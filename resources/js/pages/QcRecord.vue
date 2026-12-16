@@ -12,6 +12,9 @@ import {
     Trash2,
 } from '@lucide/vue';
 
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
+
 interface QcRecord {
     id: number;
     tanggal_qc: string;
@@ -20,6 +23,7 @@ interface QcRecord {
 
     kode_part: string;
     line: string | null;
+    proses?: string | null;
     part_number: string;
     part_name: string;
     customer: string;
@@ -33,9 +37,13 @@ interface QcRecord {
 
     ok: number;
     ngr: number;
+    master_reject_ngr_id?: number | null;
+    jenis_reject_ngr?: string | null;
     ket_ngr: string | null;
 
     ngt: number;
+    master_reject_id?: number | null;
+    jenis_reject_ngt?: string | null;
     ket_ngt: string | null;
 
     ket_losttime: string | null;
@@ -44,6 +52,16 @@ interface QcRecord {
 const records = ref<QcRecord[]>([]);
 const loading = ref(true);
 const error = ref('');
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(records);
 
 function tanggalHariIni(): string {
     return new Intl.DateTimeFormat('en-CA', {
@@ -62,10 +80,24 @@ const showEditModal = ref(false);
 const selectedRecord = ref<QcRecord | null>(null);
 const editLoading = ref(false);
 const editError = ref('');
+interface MasterRejectOption { id:number; jenis_reject:string; proses:string }
+const rejectOptions = ref<MasterRejectOption[]>([]);
+const loadingReject = ref(false);
+async function loadRejectOptions(proses?: string | null) {
+    rejectOptions.value = [];
+    if (!proses) return;
+    loadingReject.value = true;
+    try {
+        const res = await axios.get('/api/master-rejects/options', { params: { proses } });
+        rejectOptions.value = res.data.data ?? [];
+    } catch { rejectOptions.value = []; }
+    finally { loadingReject.value = false; }
+}
 
 function editQcRecord(record: QcRecord) {
-    selectedRecord.value = { ...record };
+    selectedRecord.value = { ...record } as any;
     editError.value = '';
+    void loadRejectOptions((record as any).proses ?? null);
     showEditModal.value = true;
 }
 
@@ -86,9 +118,11 @@ async function saveQcRecord() {
             lot: record.lot,
             ok: record.ok,
             ngr: record.ngr,
-            ket_ngr: record.ket_ngr,
+            master_reject_ngr_id: (record as any).master_reject_ngr_id ?? null,
+            ket_ngr: null,
             ngt: record.ngt,
-            ket_ngt: record.ket_ngt,
+            master_reject_id: (record as any).master_reject_id ?? null,
+            ket_ngt: null,
             ket_losttime: record.ket_losttime,
         });
 
@@ -131,6 +165,7 @@ async function getQcRecords() {
         });
 
         records.value = response.data.data ?? [];
+        resetPage();
     } catch (err) {
         console.error('Gagal mengambil QC Record:', err);
         error.value = 'Gagal mengambil data QC Record.';
@@ -173,9 +208,9 @@ function printQcRecords() {
         ['Shift', 'shift'],
         ['OK', 'ok'],
         ['NGR', 'ngr'],
-        ['Ket. NGR', 'ket_ngr'],
+        ['Jenis Reject NGR', 'ket_ngr'],
         ['NGT', 'ngt'],
-        ['Ket. NGT', 'ket_ngt'],
+        ['Jenis Reject NGT', 'ket_ngt'],
         ['Ket. Losttime', 'ket_losttime'],
     ];
 
@@ -300,9 +335,9 @@ function exportQcRecords() {
         'Shift',
         'OK',
         'NGR',
-        'Ket. NGR',
+        'Jenis Reject NGR',
         'NGT',
-        'Ket. NGT',
+        'Jenis Reject NGT',
         'Ket. Losttime',
     ];
 
@@ -322,9 +357,9 @@ function exportQcRecords() {
         record.shift,
         record.ok,
         record.ngr,
-        record.ket_ngr ?? '',
+        ((record as any).jenis_reject_ngr ?? record.ket_ngr ?? ''),
         record.ngt,
-        record.ket_ngt ?? '',
+        ((record as any).jenis_reject_ngt ?? record.ket_ngt ?? ''),
         record.ket_losttime ?? '',
     ]);
 
@@ -523,9 +558,9 @@ onMounted(() => {
                             <th class="table-header">Shift</th>
                             <th class="table-header text-right">OK</th>
                             <th class="table-header text-right">NGR</th>
-                            <th class="table-header">Ket. NGR</th>
+                            <th class="table-header">Jenis Reject NGR</th>
                             <th class="table-header text-right">NGT</th>
-                            <th class="table-header">Ket. NGT</th>
+                            <th class="table-header">Jenis Reject NGT</th>
                             <th class="table-header">Ket. Losttime</th>
                             <th class="table-header text-center">Action</th>
                         </tr>
@@ -533,7 +568,7 @@ onMounted(() => {
 
                     <tbody>
                         <tr
-                            v-for="(record, index) in records"
+                            v-for="(record, index) in paginated"
                             :key="record.id"
                             class="transition-colors hover:bg-[#eef3f8]"
                         >
@@ -598,7 +633,7 @@ onMounted(() => {
                             </td>
 
                             <td :class="['table-cell max-w-[250px] whitespace-normal', index % 2 ? 'bg-[#f8fafc]' : 'bg-white']">
-                                {{ record.ket_ngr ?? '-' }}
+                                {{ (record as any).jenis_reject_ngr ?? (record.ket_ngr ?? '-') }}
                             </td>
 
                             <td :class="['table-cell text-right', index % 2 ? 'bg-[#f8fafc]' : 'bg-white']">
@@ -606,7 +641,7 @@ onMounted(() => {
                             </td>
 
                             <td :class="['table-cell max-w-[250px] whitespace-normal', index % 2 ? 'bg-[#f8fafc]' : 'bg-white']">
-                                {{ record.ket_ngt ?? '-' }}
+                                {{ (record as any).jenis_reject_ngt ?? (record.ket_ngt ?? '-') }}
                             </td>
 
                             <td :class="['table-cell max-w-[250px] whitespace-normal', index % 2 ? 'bg-[#f8fafc]' : 'bg-white']">
@@ -637,6 +672,20 @@ onMounted(() => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div
+                v-if="!loading && !error && records.length > 0"
+                class="px-4 pb-4"
+            >
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="records.length"
+                    @update:page="changePage"
+                />
             </div>
         </div>
 
@@ -791,25 +840,27 @@ onMounted(() => {
 
                         <div>
                             <label class="mb-1 block text-sm font-medium">
-                                Keterangan NGR
+                                Jenis Reject (NG Repair) <span v-if="Number(selectedRecord.ngr) > 0" class="text-red-500">*</span>
                             </label>
-                            <textarea
-                                v-model="selectedRecord.ket_ngr"
-                                rows="2"
-                                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                            ></textarea>
+                            <select v-model="(selectedRecord as any).master_reject_ngr_id" :disabled="loadingReject" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100">
+                                <option :value="null">Pilih jenis reject</option>
+                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ (selectedRecord as any).proses }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>
 
-                        <div>
+                                                <div>
                             <label class="mb-1 block text-sm font-medium">
-                                Keterangan NGT
+                                Jenis Reject (NGT) <span v-if="Number(selectedRecord.ngt) > 0" class="text-red-500">*</span>
                             </label>
-                            <textarea
-                                v-model="selectedRecord.ket_ngt"
-                                rows="2"
-                                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                            ></textarea>
+                            <select v-model="selectedRecord.master_reject_id" :disabled="loadingReject" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100">
+                                <option :value="null">Pilih jenis reject</option>
+                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ selectedRecord.proses }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>
+
+
 
                         <div class="sm:col-span-2">
                             <label class="mb-1 block text-sm font-medium">

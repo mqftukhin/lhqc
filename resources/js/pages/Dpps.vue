@@ -8,6 +8,8 @@ import {
     RotateCcw,
     Search,
 } from '@lucide/vue';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 interface Dpps {
     id: string;
@@ -25,6 +27,16 @@ interface Dpps {
 
 const data = ref<Dpps[]>([]);
 const lineOptions = ref<string[]>([]);
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(data);
 
 const getToday = () =>
     new Date().toLocaleDateString('en-CA', {
@@ -79,6 +91,7 @@ async function getData() {
 
         data.value = response.data.data ?? [];
         lineOptions.value = response.data.line_options ?? [];
+        resetPage();
     } catch (error: any) {
         errorMessage.value =
             error.response?.data?.message ??
@@ -602,13 +615,13 @@ onMounted(() => {
                             </tr>
 
                             <tr
-                                v-for="(item, index) in data"
+                                v-for="(item, index) in paginated"
                                 v-else
                                 :key="item.id"
                                 class="transition hover:bg-gray-50"
                             >
                                 <td class="px-4 py-3 text-center text-gray-600">
-                                    {{ index + 1 }}
+                                    {{ startData + index }}
                                 </td>
 
                                 <td class="px-4 py-3 text-gray-700">
@@ -639,6 +652,15 @@ onMounted(() => {
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="data.length"
+                    @update:page="changePage"
+                />
 
                 <!-- Print dan Export -->
                 <div class="mt-5 flex justify-end gap-3">

@@ -7,6 +7,8 @@ import {
     RotateCcw,
     Search,
 } from '@lucide/vue';
+import TablePagination from '@/components/TablePagination.vue';
+import { useTablePagination } from '@/composables/useTablePagination';
 
 interface Bpbr {
     id: number;
@@ -22,6 +24,16 @@ interface Bpbr {
 }
 
 const data = ref<Bpbr[]>([]);
+
+const {
+    currentPage,
+    totalPages,
+    paginated,
+    startData,
+    endData,
+    changePage,
+    resetPage,
+} = useTablePagination(data);
 
 const tanggalQc = ref(
     new Date().toLocaleDateString('en-CA', {
@@ -58,6 +70,8 @@ async function getData() {
         if (response.data.line_options) {
             lineOptions.value = response.data.line_options;
         }
+
+        resetPage();
     } catch (error: any) {
         errorMessage.value =
             error.response?.data?.message ??
@@ -578,7 +592,7 @@ onMounted(() => {
 
                             <!-- Data -->
                             <tr
-                                v-for="item in data"
+                                v-for="item in paginated"
                                 v-else
                                 :key="item.id"
                                 class="transition hover:bg-gray-50"
@@ -611,6 +625,15 @@ onMounted(() => {
                         </tbody>
                     </table>
                 </div>
+
+                <TablePagination
+                    :page="currentPage"
+                    :total-pages="totalPages"
+                    :start-data="startData"
+                    :end-data="endData"
+                    :total="data.length"
+                    @update:page="changePage"
+                />
 
                 <!-- Action Buttons -->
                 <div class="mt-5 flex justify-end gap-3">

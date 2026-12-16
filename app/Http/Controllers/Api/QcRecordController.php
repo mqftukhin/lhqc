@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MasterOp;
 use App\Models\MasterPart;
+use App\Models\MasterReject;
 use App\Models\QcRecord;
 use App\Services\QcShiftService;
 use Illuminate\Http\Request;
@@ -55,6 +56,7 @@ class QcRecordController extends Controller
         }
 
         $records = $query
+            ->with('masterReject')
             ->latest('tanggal_qc')
             ->latest('time_awal')
             ->get();
@@ -96,6 +98,11 @@ class QcRecordController extends Controller
                     'ket_ngr' => $record->ket_ngr,
 
                     'ngt' => $record->ngt,
+                    'master_reject_ngr_id' => $record->master_reject_ngr_id,
+                    'jenis_reject_ngr' => $record->masterRejectNgr?->jenis_reject,
+                    'master_reject_id' => $record->master_reject_id,
+                    'jenis_reject_ngt' => $record->masterReject?->jenis_reject,
+                    'jenis_reject' => $record->masterReject?->jenis_reject,
                     'ket_ngt' => $record->ket_ngt,
 
                     'ket_losttime' => $record->ket_losttime,
@@ -165,6 +172,7 @@ class QcRecordController extends Controller
             'ngr' => ['required', 'integer', 'min:0'],
             'ngt' => ['required', 'integer', 'min:0'],
 
+            'master_reject_id' => ['nullable', 'integer', 'exists:master_rejects,id'],
             'ket_ngr' => ['nullable', 'string'],
             'ket_ngt' => ['nullable', 'string'],
             'ket_losttime' => ['nullable', 'string'],
@@ -188,6 +196,14 @@ class QcRecordController extends Controller
             'kode_part',
             $validated['kode_part']
         )->firstOrFail();
+
+        $masterRejectId = $this->resolveMasterRejectId(
+            $validated['master_reject_id'] ?? null,
+            $part->proses,
+            (int) ($validated['ngt'] ?? 0),
+            'ngt'
+        );
+        $validated['master_reject_id'] = $masterRejectId;
 
         $operator = MasterOp::where(
             'id_op',
@@ -219,7 +235,9 @@ class QcRecordController extends Controller
 
                 'ok' => $validated['ok'],
                 'ngr' => $validated['ngr'],
+                'master_reject_ngr_id' => $validated['master_reject_ngr_id'] ?? null,
                 'ngt' => $validated['ngt'],
+                'master_reject_id' => $validated['master_reject_id'] ?? null,
 
                 'ket_ngr' => $validated['ket_ngr'] ?? null,
                 'ket_ngt' => $validated['ket_ngt'] ?? null,
@@ -254,8 +272,11 @@ class QcRecordController extends Controller
 
                 'ok' => $qcRecord->ok,
                 'ngr' => $qcRecord->ngr,
+                'master_reject_ngr_id' => $qcRecord->master_reject_ngr_id,
                 'ket_ngr' => $qcRecord->ket_ngr,
                 'ngt' => $qcRecord->ngt,
+                'master_reject_id' => $qcRecord->master_reject_id,
+                'jenis_reject' => $qcRecord->masterReject?->jenis_reject,
                 'ket_ngt' => $qcRecord->ket_ngt,
                 'ket_losttime' => $qcRecord->ket_losttime,
             ],
@@ -288,7 +309,9 @@ class QcRecordController extends Controller
                     'lot' => ['required', 'string', 'max:50'],
                     'ok' => ['required', 'integer', 'min:0'],
                     'ngr' => ['required', 'integer', 'min:0'],
+                    'master_reject_ngr_id' => ['nullable', 'integer', 'exists:master_rejects,id'],
                     'ngt' => ['required', 'integer', 'min:0'],
+                    'master_reject_id' => ['nullable', 'integer', 'exists:master_rejects,id'],
                     'ket_ngr' => ['nullable', 'string'],
                     'ket_ngt' => ['nullable', 'string'],
                     'ket_losttime' => ['nullable', 'string'],
@@ -312,6 +335,13 @@ class QcRecordController extends Controller
                     'kode_part',
                     $validated['kode_part']
                 )->firstOrFail();
+
+                $validated['master_reject_id'] = $this->resolveMasterRejectId(
+                    $validated['master_reject_id'] ?? null,
+                    $part->proses,
+                    (int) ($validated['ngt'] ?? 0),
+                    'ngt'
+                );
 
                 $operator = MasterOp::where(
                     'id_op',
@@ -350,7 +380,9 @@ class QcRecordController extends Controller
                         'lot' => $validated['lot'],
                         'ok' => $validated['ok'],
                         'ngr' => $validated['ngr'],
+                        'master_reject_ngr_id' => $validated['master_reject_ngr_id'] ?? null,
                         'ngt' => $validated['ngt'],
+                        'master_reject_id' => $validated['master_reject_id'] ?? null,
                         'ket_ngr' => $validated['ket_ngr'] ?? null,
                         'ket_ngt' => $validated['ket_ngt'] ?? null,
                         'ket_losttime' => $validated['ket_losttime'] ?? null,
@@ -363,6 +395,7 @@ class QcRecordController extends Controller
                     'masterPart',
                     'masterOp',
                     'shift',
+                    'masterReject',
                 ]);
 
                 return response()->json([
@@ -382,8 +415,11 @@ class QcRecordController extends Controller
                         'lot' => $qcRecord->lot,
                         'ok' => $qcRecord->ok,
                         'ngr' => $qcRecord->ngr,
+                        'master_reject_ngr_id' => $qcRecord->master_reject_ngr_id,
                         'ket_ngr' => $qcRecord->ket_ngr,
                         'ngt' => $qcRecord->ngt,
+                        'master_reject_id' => $qcRecord->master_reject_id,
+                        'jenis_reject' => $qcRecord->masterReject?->jenis_reject,
                         'ket_ngt' => $qcRecord->ket_ngt,
                         'ket_losttime' => $qcRecord->ket_losttime,
                     ],
@@ -427,6 +463,7 @@ public function updateNgt(
 ) {
     $validated = $request->validate([
         'ngt' => ['required', 'integer', 'min:0'],
+        'master_reject_id' => ['nullable', 'integer', 'exists:master_rejects,id'],
         'ket_ngt' => ['nullable', 'string'],
     ]);
 
@@ -447,6 +484,12 @@ public function updateNgt(
         }
 
         $record->ngt = $validated['ngt'];
+        $record->master_reject_id = $this->resolveMasterRejectId(
+            $validated['master_reject_id'] ?? null,
+            $record->masterPart?->proses,
+            (int) $validated['ngt'],
+            'ngt'
+        );
         $record->ket_ngt = $validated['ket_ngt'] ?? null;
 
         $record->save();
@@ -456,13 +499,15 @@ public function updateNgt(
         $stockService->updateQcConsumption($record);
     });
 
-    $record = $qcRecord->fresh();
+    $record = $qcRecord->fresh()->load('masterReject');
 
     return response()->json([
         'message' => 'QC NG TOTAL berhasil diperbarui.',
         'data' => [
             'id' => $record->id,
             'ngt' => $record->ngt,
+            'master_reject_id' => $record->master_reject_id,
+            'jenis_reject' => $record->masterReject?->jenis_reject,
             'ket_ngt' => $record->ket_ngt,
         ],
     ]);
@@ -503,4 +548,40 @@ public function destroyNgt(
         'message' => 'QC NG TOTAL berhasil dihapus.',
     ]);
 }
+
+    /**
+     * Validasi master reject sesuai proses part.
+     * Jika qty NG > 0, jenis reject wajib dipilih.
+     */
+    private function resolveMasterRejectId($id, ?string $partProses, int $ngQty, string $field): ?int
+    {
+        $id = $id ? (int) $id : null;
+        $proses = strtoupper(trim((string) $partProses));
+
+        if ($ngQty > 0 && !$id) {
+            throw ValidationException::withMessages([
+                $field => 'Jenis reject wajib dipilih saat ada NG.',
+            ]);
+        }
+
+        if (!$id) {
+            return null;
+        }
+
+        $reject = MasterReject::where('id', $id)->where('is_active', true)->first();
+        if (!$reject) {
+            throw ValidationException::withMessages([
+                'master_reject_id' => 'Jenis reject tidak valid atau tidak aktif.',
+            ]);
+        }
+
+        $rejectProses = strtoupper(trim((string) $reject->proses));
+        if ($rejectProses !== 'SEMUA' && $proses !== '' && $rejectProses !== $proses) {
+            throw ValidationException::withMessages([
+                'master_reject_id' => "Jenis reject '{$reject->jenis_reject}' tidak berlaku untuk proses {$proses}.",
+            ]);
+        }
+
+        return $reject->id;
+    }
 }

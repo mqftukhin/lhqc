@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DppsAdditional;
 use App\Models\MasterPart;
+use App\Models\MasterReject;
 use App\Services\QcShiftService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -132,6 +133,11 @@ public function index(Request $request)
                     'integer',
                     'min:1',
                 ],
+                'master_reject_id' => [
+                    'nullable',
+                    'integer',
+                    'exists:master_rejects,id',
+                ],
                 'keterangan' => [
                     'nullable',
                     'string',
@@ -163,6 +169,12 @@ public function index(Request $request)
 
             $this->ensureManualDescription($keterangan);
 
+            $masterRejectId = $this->resolveMasterRejectId(
+                $validated['master_reject_id'] ?? null,
+                $proses,
+                (int) $validated['qty']
+            );
+
             // Tentukan tanggal kerja dan shift otomatis
             $waktuInput = Carbon::now('Asia/Jakarta');
 
@@ -184,6 +196,7 @@ public function index(Request $request)
                     'lot' => trim($validated['lot']),
                     'proses' => $proses,
                     'qty' => $validated['qty'],
+                    'master_reject_id' => $masterRejectId,
                     'keterangan' => $keterangan !== '' ? $keterangan : null,
 
                   
@@ -256,6 +269,7 @@ public function index(Request $request)
             'lot' => ['required', 'string', 'max:50'],
             'proses' => ['nullable', 'string', 'max:100'],
             'qty' => ['required', 'integer', 'min:1'],
+            'master_reject_id' => ['nullable', 'integer', 'exists:master_rejects,id'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -280,11 +294,18 @@ public function index(Request $request)
 
         $this->ensureManualDescription($keterangan);
 
+        $masterRejectId = $this->resolveMasterRejectId(
+            $validated['master_reject_id'] ?? null,
+            $proses,
+            (int) $validated['qty']
+        );
+
         DB::transaction(function () use (
             $validated,
             $part,
             $proses,
             $keterangan,
+            $masterRejectId,
             $dppsAdditional
         ) {
             $record = DppsAdditional::whereKey($dppsAdditional->id)
@@ -298,12 +319,13 @@ public function index(Request $request)
                 'lot' => trim($validated['lot']),
                 'proses' => $proses,
                 'qty' => $validated['qty'],
+                'master_reject_id' => $masterRejectId,
                 'keterangan' => $keterangan !== '' ? $keterangan : null,
             ]);
         });
 
         $dppsAdditional->refresh();
-        $dppsAdditional->load(['masterPart', 'shift']);
+        $dppsAdditional->load(['masterPart', 'shift', 'masterReject']);
 
         return response()->json([
             'message' => 'DPPS Additional berhasil diperbarui.',
@@ -347,6 +369,8 @@ public function index(Request $request)
                 'lot' => $record->lot,
                 'proses' => $record->proses,
                 'qty' => (int) $record->qty,
+                'master_reject_id' => $record->master_reject_id,
+                'jenis_reject' => $record->masterReject?->jenis_reject,
                 'keterangan' => $record->keterangan,
                 'tanggal_kerja' => $record->tanggal_kerja
                     ? Carbon::parse($record->tanggal_kerja)->toDateString()

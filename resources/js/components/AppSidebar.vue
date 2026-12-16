@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -23,8 +22,10 @@ import type { NavItem } from '@/types';
 const page = usePage();
 
 const role = computed(() => {
-    return (page.props.auth as { user?: { role?: string } } | undefined)
-        ?.user?.role ?? null;
+    return (
+        (page.props.auth as { user?: { role?: string } } | undefined)?.user
+            ?.role ?? null
+    );
 });
 
 const dashboardUrl = '/';
@@ -37,6 +38,14 @@ const allNavItems: NavItem[] = [
     {
         title: 'MONITORING HARIAN',
         href: '/monitoring-harian',
+    },
+    {
+        title: 'MONITORING JIG INSP',
+        href: '/monitoring-jig-insp',
+    },
+    {
+        title: 'PREVENTIVE JIG',
+        href: '/preventive-jig',
     },
     {
         title: 'BPBWIP (WORK IN PROCESS)',
@@ -86,6 +95,14 @@ const allNavItems: NavItem[] = [
         title: 'MASTER OP',
         href: '/master-op',
     },
+    {
+        title: 'MASTER REJECT',
+        href: '/master-reject',
+    },
+    {
+        title: 'MASTER JIG',
+        href: '/master-jig',
+    },
     // Hanya admin: role lain memakai daftar filter di bawah.
     {
         title: 'PENGATURAN AKUN',
@@ -100,35 +117,36 @@ const mainNavItems = computed<NavItem[]>(() => {
 
     // Filter berdasarkan alamat halaman (href), bukan judul menu,
     // supaya mengganti nama menu tidak menghilangkan menu untuk role lain.
-    if (role.value === 'operator') {
-        return allNavItems.filter((item) =>
-            [
-                '/',                       // DASHBOARD
-                '/monitoring-harian',      // MONITORING HARIAN
-                '/input',                  // INPUT
-                '/bpbfg',                  // BPBFG
-                '/bpbr',                   // BPBR
-                '/dpps',                   // DPPS
-                '/input-dpps-additional',  // QC LINE DPPS
-            ].includes(String(item.href)),
-        );
-    }
+    // Harus sama dengan hak akses di routes/web.php dan routes/api.php.
+    const menuPerRole: Record<string, string[]> = {
+        operator_1: [
+            '/input', // INPUT QC FINAL
+            '/monitoring-jig-insp', // MONITORING JIG INSP
+            '/preventive-jig', // PREVENTIVE JIG
+            '/bpbfg', // BPBFG (FINISH GOOD)
+            '/bpbr', // BPBR (REPAIR)
+            '/dpps', // DPPS (NG TOTAL)
+            '/input-dpps-additional', // QC LINE DPPS
+        ],
+        operator_2: [
+            '/bpbwip', // BPBWIP
+            '/bpbr', // BPBR (REPAIR)
+            '/dpps', // DPPS (NG TOTAL)
+            '/after-repair', // BPBAR (AFTER REPAIR)
+        ],
+        viewer: [
+            '/', // DASHBOARD
+            '/monitoring-harian', // MONITORING HARIAN
+            '/bpbfg', // BPBFG (FINISH GOOD)
+            '/dpps', // DPPS (NG TOTAL)
+            '/kartu-stok', // KARTU STOCK
+        ],
+    };
 
-    if (role.value === 'viewer') {
-        return allNavItems.filter((item) =>
-            [
-                '/',              // DASHBOARD
-                '/monitoring-harian', // MONITORING HARIAN
-                '/bpbwip',        // BPBWIP
-                '/after-repair',  // BPBAR
-                '/dpps',          // DPPS
-            ].includes(String(item.href)),
-        );
-    }
+    const allowed = menuPerRole[role.value ?? ''] ?? [];
 
-    return [];
+    return allNavItems.filter((item) => allowed.includes(String(item.href)));
 });
-
 </script>
 
 <template>
@@ -146,7 +164,9 @@ const mainNavItems = computed<NavItem[]>(() => {
         </SidebarHeader>
 
         <!-- Tetap bisa di-scroll, hanya scrollbar yang disembunyikan. -->
-        <SidebarContent class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <SidebarContent
+            class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
