@@ -115,7 +115,40 @@ class MasterRejectController extends Controller
             $query->forProses($proses);
         }
 
-        $data = $query->orderBy('jenis_reject')->get(['id', 'jenis_reject', 'proses']);
+        /*
+         * Satu jenis reject hanya boleh muncul sekali di dropdown.
+         * Baris dengan proses persis sama lebih diprioritaskan daripada SEMUA
+         * supaya tidak ada dua opsi bernama sama dengan id berbeda.
+         */
+        $prosesOf = function ($item) {
+            return strtoupper(trim((string) $item->proses));
+        };
+
+        $data = $query
+            ->orderBy('jenis_reject')
+            ->orderBy('proses')
+            ->get(['id', 'jenis_reject', 'proses'])
+            ->groupBy(fn ($item) => MasterReject::normalizeJenis($item->jenis_reject))
+            ->map(function ($items) use ($proses, $prosesOf) {
+                if ($proses !== '') {
+                    $exact = $items->first(
+                        fn ($item) => $prosesOf($item) === $proses
+                    );
+                    if ($exact) {
+                        return $exact;
+                    }
+
+                    $semua = $items->first(
+                        fn ($item) => $prosesOf($item) === 'SEMUA'
+                    );
+                    if ($semua) {
+                        return $semua;
+                    }
+                }
+
+                return $items->first();
+            })
+            ->values();
 
         return response()->json([
             'message' => 'Opsi jenis reject berhasil diambil.',
