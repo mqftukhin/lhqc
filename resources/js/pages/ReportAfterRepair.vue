@@ -353,7 +353,7 @@ onMounted(getData);
                         <label class="mb-1.5 block text-sm font-medium text-gray-700">Jenis Reject <span class="text-red-500">*</span></label>
                         <select v-model="editForm.master_reject_id" :disabled="saving || loadingReject" class="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100">
                             <option value="">{{ loadingReject ? 'Memuat jenis reject...' : 'Pilih jenis reject' }}</option>
-                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                         </select>
                         <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ selectedRecord?.proses ?? '-' }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                     </div>

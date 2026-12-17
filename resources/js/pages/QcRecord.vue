@@ -844,7 +844,7 @@ onMounted(() => {
                             </label>
                             <select v-model="(selectedRecord as any).master_reject_ngr_id" :disabled="loadingReject" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100">
                                 <option :value="null">Pilih jenis reject</option>
-                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                             </select>
                             <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ (selectedRecord as any).proses }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>
@@ -855,7 +855,7 @@ onMounted(() => {
                             </label>
                             <select v-model="selectedRecord.master_reject_id" :disabled="loadingReject" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100">
                                 <option :value="null">Pilih jenis reject</option>
-                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                             </select>
                             <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ selectedRecord.proses }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>

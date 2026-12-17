@@ -584,7 +584,7 @@ function resetForm() {
                                 class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                             >
                                 <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
-                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                                <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                             </select>
                         </div>
 
@@ -614,7 +614,7 @@ function resetForm() {
                                 class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                             >
                                 <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
-                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                                <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                             </select>
                         </div>
 

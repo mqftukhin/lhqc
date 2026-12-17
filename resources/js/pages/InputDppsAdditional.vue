@@ -314,7 +314,7 @@ async function saveData() {
                             class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                         >
                             <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (masterPart ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
-                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
+                            <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                         </select>
                     </div>
 
