@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
-import TeamSwitcher from '@/components/TeamSwitcher.vue';
+import SidebarResizeHandle from '@/components/SidebarResizeHandle.vue';
+
 import {
     Sidebar,
     SidebarContent,
@@ -16,39 +16,141 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+
 import type { NavItem } from '@/types';
 
 const page = usePage();
 
-const dashboardUrl = computed(() =>
-    page.props.currentTeam ? dashboard(page.props.currentTeam.slug).url : '/',
-);
+const role = computed(() => {
+    return (
+        (page.props.auth as { user?: { role?: string } } | undefined)?.user
+            ?.role ?? null
+    );
+});
 
-const mainNavItems = computed<NavItem[]>(() => [
-    {
-        title: 'Dashboard',
-        href: dashboardUrl.value,
-        icon: LayoutGrid,
-    },
-]);
+const dashboardUrl = '/';
 
-const footerNavItems: NavItem[] = [
+const allNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'DASHBOARD',
+        href: '/',
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
+        title: 'MONITORING HARIAN',
+        href: '/monitoring-harian',
+    },
+    {
+        title: 'MONITORING JIG INSP',
+        href: '/monitoring-jig-insp',
+    },
+    {
+        title: 'PREVENTIVE JIG',
+        href: '/preventive-jig',
+    },
+    {
+        title: 'BPBWIP (WORK IN PROCESS)',
+        href: '/bpbwip',
+    },
+    {
+        title: 'INPUT QC FINAL',
+        href: '/input',
+    },
+    {
+        title: 'BPBFG (FINISH GOOD)',
+        href: '/bpbfg',
+    },
+    {
+        title: 'BPBR (REPAIR)',
+        href: '/bpbr',
+    },
+    {
+        title: 'DPPS (NG TOTAL)',
+        href: '/dpps',
+    },
+    {
+        title: 'QC LINE DPPS (NG TOTAL)',
+        href: '/input-dpps-additional',
+    },
+    {
+        title: 'BPBAR (AFTER REPAIR)',
+        href: '/after-repair',
+    },
+    {
+        title: 'QC RECORD',
+        href: '/qc-record',
+    },
+    {
+        title: 'DPPS RECORD',
+        href: '/report-after-repair',
+    },
+    {
+        title: 'KARTU STOCK',
+        href: '/kartu-stok',
+    },
+    {
+        title: 'MASTER PART',
+        href: '/master-part',
+    },
+    {
+        title: 'MASTER OP',
+        href: '/master-op',
+    },
+    {
+        title: 'MASTER REJECT',
+        href: '/master-reject',
+    },
+    {
+        title: 'MASTER JIG',
+        href: '/master-jig',
+    },
+    // Hanya admin: role lain memakai daftar filter di bawah.
+    {
+        title: 'PENGATURAN AKUN',
+        href: '/pengaturan-akun',
     },
 ];
+
+const mainNavItems = computed<NavItem[]>(() => {
+    if (role.value === 'admin') {
+        return allNavItems;
+    }
+
+    // Filter berdasarkan alamat halaman (href), bukan judul menu,
+    // supaya mengganti nama menu tidak menghilangkan menu untuk role lain.
+    // Harus sama dengan hak akses di routes/web.php dan routes/api.php.
+    const menuPerRole: Record<string, string[]> = {
+        operator_1: [
+            '/input', // INPUT QC FINAL
+            '/monitoring-jig-insp', // MONITORING JIG INSP
+            '/preventive-jig', // PREVENTIVE JIG
+            '/bpbfg', // BPBFG (FINISH GOOD)
+            '/bpbr', // BPBR (REPAIR)
+            '/dpps', // DPPS (NG TOTAL)
+            '/input-dpps-additional', // QC LINE DPPS
+        ],
+        operator_2: [
+            '/bpbwip', // BPBWIP
+            '/bpbr', // BPBR (REPAIR)
+            '/dpps', // DPPS (NG TOTAL)
+            '/after-repair', // BPBAR (AFTER REPAIR)
+        ],
+        viewer: [
+            '/', // DASHBOARD
+            '/monitoring-harian', // MONITORING HARIAN
+            '/bpbfg', // BPBFG (FINISH GOOD)
+            '/dpps', // DPPS (NG TOTAL)
+            '/kartu-stok', // KARTU STOCK
+        ],
+    };
+
+    const allowed = menuPerRole[role.value ?? ''] ?? [];
+
+    return allNavItems.filter((item) => allowed.includes(String(item.href)));
+});
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="offcanvas" variant="inset">
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
@@ -59,21 +161,19 @@ const footerNavItems: NavItem[] = [
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <TeamSwitcher />
-                </SidebarMenuItem>
-            </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
+        <!-- Tetap bisa di-scroll, hanya scrollbar yang disembunyikan. -->
+        <SidebarContent
+            class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
+
+        <SidebarResizeHandle />
     </Sidebar>
-    <slot />
 </template>

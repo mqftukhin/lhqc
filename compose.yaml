@@ -1,0 +1,67 @@
+# LHQC - Docker Compose
+# Akses: http://100.112.129.55:8406 (Tailscale) dan http://192.168.1.17:8406 (LAN)
+# Konfigurasi & password ada di .env.production (tidak masuk git).
+#
+#   docker compose up -d --build
+#   docker compose exec app php artisan migrate --force
+name: lhqc
+services:
+  app:
+    image: lhqc-app:latest
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    env_file: .env.production
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [lhqc]
+
+  queue:
+    image: lhqc-app:latest
+    restart: unless-stopped
+    command: ['php', 'artisan', 'queue:work', 'database', '--sleep=3', '--tries=3', '--timeout=90']
+    env_file: .env.production
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    networks: [lhqc]
+
+  web:
+    image: lhqc-web:latest
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - '100.112.129.55:8406:80'
+      - '192.168.1.17:8406:80'
+    depends_on: [app]
+    networks: [lhqc]
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    env_file: .env.production
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -D "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null 2>&1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [lhqc]
+
+networks:
+  lhqc:
+
+volumes:
+  mysql_data:
+  storage:

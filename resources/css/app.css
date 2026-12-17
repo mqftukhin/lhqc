@@ -162,11 +162,48 @@
     --sidebar: hsl(240 5.9% 10%);
 }
 
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
     }
-    body {
-        @apply bg-background text-foreground;
+
+    html {
+        color-scheme: light;
     }
+
+    body {
+        @apply bg-white text-gray-900;
+    }
+
+    /* Warna default teks untuk form */
+    input,
+    select,
+    textarea {
+        color: #111827;
+        background-color: #ffffff;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #9ca3af;
+        opacity: 1;
+    }
+
+    /* Warna teks tabel */
+    table {
+        color: #111827;
+    }
+}
+
+/* Saat sidebar sedang digeser: matikan animasi lebar agar geseran mulus,
+   dan cegah teks ikut terblok. */
+body.sidebar-resizing,
+body.sidebar-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+
+body.sidebar-resizing [data-slot='sidebar'] > div {
+    transition: none !important;
 }

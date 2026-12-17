@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LoginResponse;
@@ -43,6 +45,23 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+            Fortify::authenticateUsing(function (Request $request) {
+        $request->validate([
+            'username' => ['required', 'string'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::where('username', $request->input('username'))->first();
+
+        if (
+            ! $user ||
+            ! Hash::check($request->input('password'), $user->password)
+        ) {
+            return null;
+        }
+
+        return $user;
+    });
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();

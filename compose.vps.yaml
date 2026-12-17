@@ -1,0 +1,20 @@
+# Override khusus VPS produksi (43.163.104.49).
+# Dipakai lewat COMPOSE_FILE=compose.yaml:compose.vps.yaml di file .env pada folder deploy VPS.
+#
+# - LHQC TIDAK bergabung ke jaringan Docker ERP. Nama service "app"/"web"
+#   sama dengan milik ERP, sehingga berbagi jaringan membuat request nyasar.
+# - Port web hanya dibuka di 127.0.0.1 dan di IP gateway jaringan ERP
+#   (172.18.0.1), yang hanya bisa dijangkau dari dalam server.
+#   Caddy ERP meneruskan https://lhqc.asabametalindustri.com ke 172.18.0.1:8406.
+# - MySQL dihemat memorinya karena RAM VPS kecil.
+services:
+  web:
+    ports: !override
+      - '127.0.0.1:8406:80'
+      - '172.18.0.1:8406:80'
+
+  mysql:
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
