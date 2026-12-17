@@ -121,7 +121,6 @@ const mainNavItems = computed<NavItem[]>(() => {
     const menuPerRole: Record<string, string[]> = {
         operator_1: [
             '/input', // INPUT QC FINAL
-            '/monitoring-jig-insp', // MONITORING JIG INSP
             '/preventive-jig', // PREVENTIVE JIG
             '/bpbfg', // BPBFG (FINISH GOOD)
             '/bpbr', // BPBR (REPAIR)

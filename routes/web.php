@@ -60,11 +60,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return Inertia::render('Input');
         })->name('input');
 
-        // Monitoring JIG INSP: Admin dan Operator 1.
-        Route::get('/monitoring-jig-insp', function () {
-            return Inertia::render('MonitoringJigInsp');
-        })->name('monitoring-jig-insp');
-
         // Preventive JIG: Admin dan Operator 1.
         Route::get('/preventive-jig', function () {
             return Inertia::render('PreventiveJig');
@@ -88,6 +83,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Khusus Admin.
     Route::middleware('role:admin')->group(function () {
+        // Monitoring JIG INSP: Admin saja.
+        Route::get('/monitoring-jig-insp', function () {
+            return Inertia::render('MonitoringJigInsp');
+        })->name('monitoring-jig-insp');
+
         Route::get('/report-after-repair', function () {
             return Inertia::render('ReportAfterRepair');
         })->name('report-after-repair');

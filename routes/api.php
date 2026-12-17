@@ -23,7 +23,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     | Hak akses API per role - disamakan dengan routes/web.php
     |--------------------------------------------------------------------------
     | admin      : semua
-    | operator_1 : Input QC Final, Monitoring JIG Insp, Preventive JIG, BPBFG, BPBR, DPPS, QC Line DPPS
+    | operator_1 : Input QC Final, Preventive JIG, BPBFG, BPBR, DPPS, QC Line DPPS
     | operator_2 : BPBWIP, BPBAR, BPBR, DPPS
     | viewer     : Dashboard, Monitoring Harian, BPBFG, DPPS, Kartu Stock
     */
@@ -69,7 +69,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         // Opsi jenis reject (filter by proses part)
         Route::get('/master-rejects/options', [MasterRejectController::class, 'options']);
 
-        // Monitoring JIG Insp
+        // Data jig: dipakai halaman Monitoring JIG Insp (admin) dan Preventive JIG (operator 1)
         Route::get('/monitoring-jig-insp', [JigMonitoringController::class, 'index']);
 
         // Preventive JIG: pengajuan reset stroke + riwayat pengajuan
