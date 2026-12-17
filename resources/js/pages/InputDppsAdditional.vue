@@ -316,7 +316,6 @@ async function saveData() {
                             <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (masterPart ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
                             <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses part{{ masterPart?.proses ? ' (' + masterPart.proses + ')' : '' }}. Pilihan SEMUA berlaku untuk semua proses.</p>
                     </div>
 
 

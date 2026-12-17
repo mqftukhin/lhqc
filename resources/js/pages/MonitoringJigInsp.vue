@@ -207,15 +207,8 @@ onUnmounted(() => {
             >
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900">
-                        Monitoring JIG Insp
+                        Monitoring Jig Insp
                     </h1>
-
-                    <p class="mt-1 text-sm text-gray-500">
-                        Sisa stroke dihitung dari total strokes Master Jig
-                        dikurangi pemakaian INPUT QC FINAL (OK + NG R + NG T).
-                        Status preventive jika pemakaian mencapai
-                        {{ 100 - thresholdPercent }}% strokes.
-                    </p>
                 </div>
 
                 <button
@@ -434,10 +427,6 @@ onUnmounted(() => {
                             <h2 class="text-lg font-semibold text-gray-900">
                                 Rekap Preventive per Bulan
                             </h2>
-                            <p class="mt-1 text-xs text-gray-500">
-                                Jumlah reset preventive yang disetujui admin
-                                tiap bulan pada tahun {{ year }}.
-                            </p>
                         </div>
 
                         <select

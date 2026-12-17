@@ -401,9 +401,6 @@ onMounted(() => {
                             placeholder="contoh: budi.qc"
                             class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         />
-                        <p class="mt-1 text-xs text-gray-500">
-                            Dipakai untuk login. Huruf kecil, angka, titik, strip.
-                        </p>
                     </div>
 
                     <!-- Email -->

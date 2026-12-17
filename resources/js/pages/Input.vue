@@ -586,7 +586,6 @@ function resetForm() {
                                 <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
                                 <option v-for="opt in rejectOptions" :key="'ngr-'+opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
                             </select>
-                            <p class="mt-1 text-xs text-gray-500">Wajib diisi saat NG Repair &gt; 0. Opsi mengikuti proses part.</p>
                         </div>
 
                         <!-- NG Total -->
@@ -617,7 +616,6 @@ function resetForm() {
                                 <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (partFound ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
                                 <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }} ({{ opt.proses }})</option>
                             </select>
-                            <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses part{{ part?.proses ? ' (' + part.proses + ')' : '' }}. Pilihan SEMUA berlaku untuk semua proses.</p>
                         </div>
 
 
