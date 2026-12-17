@@ -22,16 +22,11 @@ Route::get('dashboard', function () {
         'operator_1' => redirect()->route('input'),
         'operator_2' => redirect()->route('bpbwip'),
         'viewer' => Inertia::render('Dashboard'),
-        default => Inertia::render('Dashboard'),
+        default => abort(403, 'Anda tidak memiliki akses ke halaman ini.'),
     };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-
-    // Dashboard Monitoring: Admin dan Viewer saja.
-    Route::get('dashboard', function () {
-        return Inertia::render('Dashboard');
-    })->middleware('role:admin,viewer')->name('dashboard');
 
     // Khusus Admin & Viewer.
     Route::middleware('role:admin,viewer')->group(function () {
