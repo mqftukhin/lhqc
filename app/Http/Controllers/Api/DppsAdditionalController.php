@@ -189,6 +189,7 @@ public function index(Request $request)
                 $part,
                 $proses,
                 $keterangan,
+                $masterRejectId,
                 $shiftData
             ) {
                 return DppsAdditional::create([
@@ -199,13 +200,12 @@ public function index(Request $request)
                     'master_reject_id' => $masterRejectId,
                     'keterangan' => $keterangan !== '' ? $keterangan : null,
 
-                  
                     'tanggal_kerja' => $shiftData['tanggal_qc'],
                     'shift_id' => $shiftData['shift_id'],
                 ]);
             });
 
-            $record->load(['masterPart', 'shift']);
+            $record->load(['masterPart', 'shift', 'masterReject']);
 
             return response()->json([
                 'message' => 'DPPS Additional berhasil disimpan.',
@@ -378,6 +378,45 @@ public function index(Request $request)
                 'shift' => $record->shift?->nama_shift,
                 'created_at' => $record->created_at,
             ];
+        }
+
+        /**
+         * Validasi master reject sesuai proses part.
+         * Jika qty NG > 0, jenis reject wajib dipilih.
+         */
+        private function resolveMasterRejectId($id, ?string $partProses, int $ngQty, string $field = 'master_reject_id'): ?int
+        {
+            $id = $id ? (int) $id : null;
+            $proses = strtoupper(trim((string) $partProses));
+
+            if ($ngQty > 0 && !$id) {
+                throw ValidationException::withMessages([
+                    $field => 'Jenis reject wajib dipilih saat ada NG.',
+                ]);
+            }
+
+            if (!$id) {
+                return null;
+            }
+
+            $reject = MasterReject::where('id', $id)
+                ->where('is_active', true)
+                ->first();
+
+            if (!$reject) {
+                throw ValidationException::withMessages([
+                    'master_reject_id' => 'Jenis reject tidak valid atau tidak aktif.',
+                ]);
+            }
+
+            $rejectProses = strtoupper(trim((string) $reject->proses));
+            if ($rejectProses !== 'SEMUA' && $proses !== '' && $rejectProses !== $proses) {
+                throw ValidationException::withMessages([
+                    'master_reject_id' => "Jenis reject '{$reject->jenis_reject}' tidak berlaku untuk proses {$proses}.",
+                ]);
+            }
+
+            return (int) $reject->id;
         }
 
 }
