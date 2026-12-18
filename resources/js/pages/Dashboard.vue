@@ -546,7 +546,6 @@ onUnmounted(() => {
                     >
                         <div class="mb-4">
                             <h2 class="text-base font-bold text-gray-900">Pareto Part Reject {{ proses.nama }}</h2>
-                            <p class="mt-1 text-xs text-gray-500">Semua part, urut dari reject terbanyak.</p>
                         </div>
 
                         <ParetoChart

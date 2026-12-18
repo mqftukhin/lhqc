@@ -8,6 +8,8 @@ import { useTablePagination } from '@/composables/useTablePagination';
 
 type SourceType = 'qc_ngt' | 'dpps_manual';
 
+interface MasterRejectOption { id: number; jenis_reject: string; proses: string }
+
 interface DppsRecord {
     id: string;
     source_type: SourceType;
@@ -29,6 +31,7 @@ interface DppsRecord {
 
 interface EditForm {
     qty: number;
+    master_reject_id: number | '';
     keterangan: string;
 }
 
@@ -131,7 +134,11 @@ function resetFilter() {
 
 function editRecord(item: DppsRecord) {
     selectedRecord.value = item;
-    editForm.value = { qty: Number(item.qty), master_reject_id: (item.master_reject_id ?? '') as any, keterangan: item.keterangan ?? '' };
+    editForm.value = {
+        qty: Number(item.qty),
+        master_reject_id: item.master_reject_id ?? '',
+        keterangan: item.keterangan ?? '',
+    };
     errorMessage.value = '';
     void loadRejectOptions(item.proses || undefined);
     showEditModal.value = true;
@@ -357,6 +364,8 @@ onMounted(getData);
                         </select>
                         <p class="mt-1 text-xs text-gray-500">Opsi mengikuti proses ({{ selectedRecord?.proses ?? '-' }}). Pilihan SEMUA berlaku untuk semua proses.</p>
                     </div>
+
+
 
                     <div v-if="selectedRecord.source_type === 'qc_ngt'" class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-700">Perubahan hanya berlaku untuk Qty NGT dan Keterangan NGT. Data OK dan NGR tidak akan diubah.</div>
                 </div>

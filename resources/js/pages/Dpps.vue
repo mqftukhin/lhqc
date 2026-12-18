@@ -20,6 +20,8 @@ interface Dpps {
     lot: string | null;
     proses: string;
     qty: number;
+    master_reject_id?: number | null;
+    jenis_reject?: string | null;
     keterangan: string | null;
     tanggal_qc: string;
     shift: string;
@@ -59,6 +61,15 @@ const totalQty = () =>
 
 const formatQty = (value: number) =>
     Number(value).toLocaleString('id-ID');
+
+const formatKeteranganNg = (item: Dpps): string => {
+    const jenis = String(item.jenis_reject ?? '').trim();
+    const keterangan = String(item.keterangan ?? '').trim();
+
+    if (jenis && keterangan) return `${jenis} - ${keterangan}`;
+
+    return jenis || keterangan || '-';
+};
 
 const formatDate = (value: string) => {
     if (!value) return '-';
@@ -171,7 +182,7 @@ function printReport() {
                             <td></td>
                             <td></td>
                             <td class="center"></td>
-                            <td></td>
+                            <td class="center"></td>
                             <td></td>
                         </tr>
                     `;
@@ -185,7 +196,7 @@ function printReport() {
                         <td>${escapeHtml(item.proses)}</td>
                         <td class="center">${formatQty(item.qty)}</td>
                         <td class="center">${escapeHtml(item.lot || '-')}</td>
-                        <td>${escapeHtml(item.keterangan || '-')}</td>
+                        <td>${escapeHtml(formatKeteranganNg(item))}</td>
                     </tr>
                 `;
             }
@@ -416,7 +427,7 @@ function exportCsv() {
         item.proses,
         item.qty,
         item.lot ?? '',
-        item.keterangan ?? '',
+        formatKeteranganNg(item),
     ]);
 
     const escapeCsv = (value: unknown) =>
@@ -645,7 +656,7 @@ onMounted(() => {
                                 </td>
 
                                 <td class="px-4 py-3 text-gray-700">
-                                    {{ item.keterangan || '-' }}
+                                    {{ formatKeteranganNg(item) }}
                                 </td>
                             </tr>
 

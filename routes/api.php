@@ -96,6 +96,10 @@ Route::middleware(['web', 'auth'])->group(function () {
     */
     Route::middleware('role:admin')->group(function () {
 
+        // BPBWIP
+        Route::put('/bpbwip/{bpbwip}', [BpbwipController::class, 'update']);
+        Route::delete('/bpbwip/{bpbwip}', [BpbwipController::class, 'destroy']);
+
         // QC Record
         Route::get('/qc-records', [QcRecordController::class, 'index']);
         Route::put('/qc-records/{qcRecord}', [QcRecordController::class, 'update']);

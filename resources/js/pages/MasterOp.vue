@@ -306,135 +306,10 @@ onMounted(() => {
             </div>
 
             <!-- ===================================================== -->
-            <!-- FORM -->
-            <!-- ===================================================== -->
-
-            <div class="mb-6 rounded-xl bg-white p-6 shadow-sm">
-
-                <div class="mb-5 flex items-center justify-between">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-800">
-                            {{
-                                isEditing
-                                    ? 'Edit Master Operator'
-                                    : 'Tambah Master Operator'
-                            }}
-                        </h2>
-
-                        <p class="mt-1 text-sm text-gray-500">
-                            {{
-                                isEditing
-                                    ? 'Perbarui data operator.'
-                                    : 'Tambahkan operator baru.'
-                            }}
-                        </p>
-                    </div>
-
-                    <button
-                        v-if="isEditing"
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        @click="resetForm"
-                    >
-                        <X class="h-4 w-4" />
-                        Batal Edit
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-
-                    <!-- ID Operator -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            ID Operator
-                            <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.id_op"
-                            type="text"
-                            placeholder="Contoh: 01"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Nama Operator -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Nama Operator
-                            <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.name_op"
-                            type="text"
-                            placeholder="Nama operator"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                </div>
-
-                <!-- Buttons -->
-                <div
-                    class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5"
-                >
-                    <button
-                        type="button"
-                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        @click="resetForm"
-                    >
-                        Reset
-                    </button>
-
-                    <button
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        :disabled="saving"
-                        @click="simpanMasterOp"
-                    >
-                        <Plus
-                            v-if="!isEditing"
-                            class="h-4 w-4"
-                        />
-
-                        <Pencil
-                            v-else
-                            class="h-4 w-4"
-                        />
-
-                        {{
-                            saving
-                                ? 'Menyimpan...'
-                                : isEditing
-                                    ? 'Update Master OP'
-                                    : 'Tambah Master OP'
-                        }}
-                    </button>
-                </div>
-            </div>
-
-            <!-- ===================================================== -->
-            <!-- IMPORT EXCEL -->
-            <!-- ===================================================== -->
-
-            <ImportExcel
-                title="Master Operator"
-                endpoint="/api/master-ops/import"
-                template-name="Template_Import_Master_Operator.xlsx"
-                :columns="importColumns"
-                @imported="getMasterOps"
-            />
-
-            <!-- ===================================================== -->
             <!-- TABLE -->
             <!-- ===================================================== -->
 
-            <div class="rounded-xl bg-white p-6 shadow-sm">
+            <div class="mb-6 rounded-xl bg-white p-6 shadow-sm">
 
                 <div
                     class="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
@@ -603,6 +478,131 @@ onMounted(() => {
                     </span>
                 </div>
 
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- IMPORT EXCEL -->
+            <!-- ===================================================== -->
+
+            <ImportExcel
+                title="Master Operator"
+                endpoint="/api/master-ops/import"
+                template-name="Template_Import_Master_Operator.xlsx"
+                :columns="importColumns"
+                @imported="getMasterOps"
+            />
+
+            <!-- ===================================================== -->
+            <!-- FORM -->
+            <!-- ===================================================== -->
+
+            <div class="mb-6 rounded-xl bg-white p-6 shadow-sm">
+
+                <div class="mb-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-800">
+                            {{
+                                isEditing
+                                    ? 'Edit Master Operator'
+                                    : 'Tambah Master Operator'
+                            }}
+                        </h2>
+
+                        <p class="mt-1 text-sm text-gray-500">
+                            {{
+                                isEditing
+                                    ? 'Perbarui data operator.'
+                                    : 'Tambahkan operator baru.'
+                            }}
+                        </p>
+                    </div>
+
+                    <button
+                        v-if="isEditing"
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        @click="resetForm"
+                    >
+                        <X class="h-4 w-4" />
+                        Batal Edit
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+                    <!-- ID Operator -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            ID Operator
+                            <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.id_op"
+                            type="text"
+                            placeholder="Contoh: 01"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Nama Operator -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Nama Operator
+                            <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.name_op"
+                            type="text"
+                            placeholder="Nama operator"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                </div>
+
+                <!-- Buttons -->
+                <div
+                    class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5"
+                >
+                    <button
+                        type="button"
+                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        @click="resetForm"
+                    >
+                        Reset
+                    </button>
+
+                    <button
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        :disabled="saving"
+                        @click="simpanMasterOp"
+                    >
+                        <Plus
+                            v-if="!isEditing"
+                            class="h-4 w-4"
+                        />
+
+                        <Pencil
+                            v-else
+                            class="h-4 w-4"
+                        />
+
+                        {{
+                            saving
+                                ? 'Menyimpan...'
+                                : isEditing
+                                    ? 'Update Master OP'
+                                    : 'Tambah Master OP'
+                        }}
+                    </button>
+                </div>
             </div>
         </div>
     </div>

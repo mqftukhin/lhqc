@@ -125,71 +125,19 @@ onMounted(getData);
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-100 p-6">
-        <div class="mx-auto max-w-6xl">
+    <div class="min-h-screen bg-gray-100 p-4 md:p-6">
+        <div class="mx-auto max-w-7xl">
             <div class="mb-6">
-                <h1 class="text-2xl font-bold text-gray-800">MASTER REJECT</h1>
+                <h1 class="text-2xl font-bold text-gray-800">Master Reject</h1>
                 <p class="mt-1 text-sm text-gray-500">
-                    Master jenis reject untuk pengelompokan pareto. Pilih proses STAMPING/WELDING, atau SEMUA jika berlaku untuk keduanya.
+                    Kelola data master reject.
                 </p>
             </div>
 
             <div v-if="successMessage" class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ successMessage }}</div>
             <div v-if="errorMessage" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMessage }}</div>
 
-            <div class="mb-6 rounded-xl bg-white p-6 shadow-sm">
-                <div class="mb-4 flex items-center justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-gray-800">{{ isEditing ? 'Edit Master Reject' : 'Tambah Master Reject' }}</h2>
-                    <button v-if="isEditing" type="button" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="resetForm">
-                        <X class="h-4 w-4" /> Batal Edit
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">Jenis Reject <span class="text-red-500">*</span></label>
-                        <input v-model="form.jenis_reject" type="text" placeholder="Contoh: PENYOK" class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" @keyup.enter="save" />
-                    </div>
-                    <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">Proses Reject <span class="text-red-500">*</span></label>
-                        <select v-model="form.proses" class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
-                            <option value="STAMPING">STAMPING</option>
-                            <option value="WELDING">WELDING</option>
-                            <option value="SEMUA">SEMUA (Stamping & Welding)</option>
-                        </select>
-                        <p class="mt-1 text-xs text-gray-500">Pilih SEMUA jika jenis reject ini berlaku untuk kedua proses.</p>
-                    </div>
-                    <div class="flex items-end">
-                        <label class="inline-flex h-11 items-center gap-2 text-sm text-gray-700">
-                            <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-                            Aktif (tampil di pilihan input)
-                        </label>
-                    </div>
-                </div>
-
-                <div class="mt-5 flex flex-wrap gap-3">
-                    <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60" :disabled="saving" @click="save">
-                        <Plus v-if="!isEditing" class="h-4 w-4" />
-                        <Pencil v-else class="h-4 w-4" />
-                        {{ saving ? 'Menyimpan...' : isEditing ? 'Update Master Reject' : 'Simpan Master Reject' }}
-                    </button>
-                    <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="resetForm">
-                        <RotateCcw class="h-4 w-4" /> Reset Form
-                    </button>
-                </div>
-            </div>
-
-            <div class="mb-6">
-                <ImportExcel
-                    title="Import Master Reject dari Excel"
-                    template-name="template-master-reject"
-                    :columns="importColumns"
-                    endpoint="/api/master-rejects/import"
-                    @imported="getData()"
-                />
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm">
+            <div class="mb-6 rounded-xl bg-white p-5 shadow-sm md:p-6">
                 <div class="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-800">Daftar Master Reject</h2>
@@ -239,6 +187,55 @@ onMounted(getData);
                 </div>
 
                 <TablePagination :page="currentPage" :total-pages="totalPages" :start-data="startData" :end-data="endData" :total="rows.length" @update:page="changePage" />
+            </div>
+
+            <ImportExcel
+                title="Import Master Reject dari Excel"
+                template-name="template-master-reject"
+                :columns="importColumns"
+                endpoint="/api/master-rejects/import"
+                @imported="getData()"
+            />
+
+            <div class="mb-6 rounded-xl bg-white p-5 shadow-sm md:p-6">
+                <div class="mb-4 flex items-center justify-between gap-4">
+                    <h2 class="text-lg font-semibold text-gray-800">{{ isEditing ? 'Edit Master Reject' : 'Tambah Master Reject' }}</h2>
+                    <button v-if="isEditing" type="button" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="resetForm">
+                        <X class="h-4 w-4" /> Batal Edit
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Jenis Reject <span class="text-red-500">*</span></label>
+                        <input v-model="form.jenis_reject" type="text" placeholder="Contoh: PENYOK" class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" @keyup.enter="save" />
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Proses Reject <span class="text-red-500">*</span></label>
+                        <select v-model="form.proses" class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                            <option value="STAMPING">STAMPING</option>
+                            <option value="WELDING">WELDING</option>
+                            <option value="SEMUA">SEMUA (Stamping & Welding)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="inline-flex h-11 items-center gap-2 text-sm text-gray-700">
+                            <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
+                            Aktif (tampil di pilihan input)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60" :disabled="saving" @click="save">
+                        <Plus v-if="!isEditing" class="h-4 w-4" />
+                        <Pencil v-else class="h-4 w-4" />
+                        {{ saving ? 'Menyimpan...' : isEditing ? 'Update Master Reject' : 'Simpan Master Reject' }}
+                    </button>
+                    <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="resetForm">
+                        <RotateCcw class="h-4 w-4" /> Reset Form
+                    </button>
+                </div>
             </div>
         </div>
     </div>

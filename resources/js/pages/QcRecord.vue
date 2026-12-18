@@ -75,6 +75,7 @@ function tanggalHariIni(): string {
 const tanggalQcFilter = ref(tanggalHariIni());
 const shiftIdFilter = ref('');
 const kodePartFilter = ref('');
+const operatorIdFilter = ref('');
 
 const showEditModal = ref(false);
 const selectedRecord = ref<QcRecord | null>(null);
@@ -160,6 +161,10 @@ async function getQcRecords() {
             params.kode_part = kodePartFilter.value.trim();
         }
 
+        if (operatorIdFilter.value !== '') {
+            params.id_op = operatorIdFilter.value;
+        }
+
         const response = await axios.get('/api/qc-records', {
             params,
         });
@@ -182,6 +187,7 @@ function resetFilter() {
     tanggalQcFilter.value = tanggalHariIni();
     shiftIdFilter.value = '';
     kodePartFilter.value = '';
+    operatorIdFilter.value = '';
 
     getQcRecords();
 }
@@ -483,6 +489,24 @@ onMounted(() => {
                         v-model="kodePartFilter"
                         type="text"
                         placeholder="Contoh: FS202-W"
+                        class="h-9 w-full rounded-[5px] border border-[#cfd5da] bg-white px-3 text-[12px]"
+                        @keyup.enter="filterQcRecords"
+                    />
+                </div>
+
+                <div class="w-full min-w-[180px] flex-1">
+                    <label
+                        for="operator_id"
+                        class="mb-1.5 block text-[11px] font-semibold text-[#4d5359]"
+                    >
+                        Operator
+                    </label>
+
+                    <input
+                        id="operator_id"
+                        v-model="operatorIdFilter"
+                        type="text"
+                        placeholder="Contoh: 01"
                         class="h-9 w-full rounded-[5px] border border-[#cfd5da] bg-white px-3 text-[12px]"
                         @keyup.enter="filterQcRecords"
                     />

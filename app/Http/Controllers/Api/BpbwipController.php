@@ -84,64 +84,147 @@ class BpbwipController extends Controller
     /**
      * Menyimpan penerimaan stok BPBWIP.
      */
-    
-        public function store(Request $request, StockService $stockService)
-        {
-            $validated = $request->validate([
-                'kode_part' => [
-                    'required',
-                    'string',
-                    'exists:master_parts,kode_part',
-                ],
-                'tanggal_produksi' => [
-                    'required',
-                    'date_format:Y-m-d',
-                ],
-                'qty' => ['required', 'integer', 'min:1'],
-                'keterangan' => ['nullable', 'string'],
+    public function store(Request $request, StockService $stockService)
+    {
+        $validated = $request->validate([
+            'kode_part' => [
+                'required',
+                'string',
+                'exists:master_parts,kode_part',
+            ],
+            'tanggal_produksi' => [
+                'required',
+                'date_format:Y-m-d',
+            ],
+            'qty' => ['required', 'integer', 'min:1'],
+            'keterangan' => ['nullable', 'string'],
+        ]);
+
+        $part = MasterPart::where(
+            'kode_part',
+            $validated['kode_part']
+        )->firstOrFail();
+
+        $tanggalProduksi = $validated['tanggal_produksi'];
+
+        $lot = \Carbon\Carbon::createFromFormat(
+            'Y-m-d',
+            $tanggalProduksi
+        )->format('dmy');
+
+        $transaction = DB::transaction(function () use (
+            $stockService,
+            $part,
+            $validated,
+            $lot
+        ) {
+            return $stockService->receiveBpbwip([
+                'master_part_id' => $part->id,
+                'lot' => $lot,
+                'tanggal_transaksi' => now('Asia/Jakarta')->toDateString(),
+                'qty' => (int) $validated['qty'],
+                'keterangan' => $validated['keterangan'] ?? null,
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Stok BPBWIP berhasil disimpan.',
+            'data' => [
+                'id' => $transaction->id,
+                'kode_part' => $part->kode_part,
+                'part_name' => $part->part_name,
+                'part_number' => $part->part_number,
+                'lot' => $lot,
+                'tanggal_produksi' => $tanggalProduksi,
+                'tanggal_transaksi' => $transaction->tanggal_transaksi?->format('Y-m-d'),
+                'qty' => (int) $transaction->qty_masuk,
+                'keterangan' => $transaction->keterangan,
+            ],
+        ], 201);
+    }
+
+    /**
+     * Memperbarui data BPBWIP.
+     */
+    public function update(Request $request, StockTransaction $bpbwip)
+    {
+        $validated = $request->validate([
+            'kode_part' => [
+                'required',
+                'string',
+                'exists:master_parts,kode_part',
+            ],
+            'tanggal_produksi' => [
+                'required',
+                'date_format:Y-m-d',
+            ],
+            'qty' => ['required', 'integer', 'min:1'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $part = MasterPart::where(
+            'kode_part',
+            $validated['kode_part']
+        )->firstOrFail();
+
+        $lot = \Carbon\Carbon::createFromFormat(
+            'Y-m-d',
+            $validated['tanggal_produksi']
+        )->format('dmy');
+
+        $updated = DB::transaction(function () use ($bpbwip, $part, $validated, $lot) {
+            $record = StockTransaction::whereKey($bpbwip->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($record->tipe_transaksi !== 'bpbwip_in') {
+                abort(422, 'Hanya transaksi BPBWIP yang dapat diedit.');
+            }
+
+            $record->update([
+                'master_part_id' => $part->id,
+                'lot' => $lot,
+                'qty_masuk' => (int) $validated['qty'],
+                'keterangan' => $validated['keterangan'] ?? null,
             ]);
 
-            $part = MasterPart::where(
-                'kode_part',
-                $validated['kode_part']
-            )->firstOrFail();
+            return $record->fresh('masterPart');
+        });
 
-            $tanggalProduksi = $validated['tanggal_produksi'];
+        return response()->json([
+            'message' => 'Data BPBWIP berhasil diperbarui.',
+            'data' => [
+                'id' => $updated->id,
+                'kode_part' => $updated->masterPart?->kode_part,
+                'part_name' => $updated->masterPart?->part_name,
+                'part_number' => $updated->masterPart?->part_number,
+                'lot' => $updated->lot,
+                'tanggal_transaksi' => $updated->tanggal_transaksi?->format('Y-m-d'),
+                'qty' => (int) $updated->qty_masuk,
+                'keterangan' => $updated->keterangan,
+            ],
+        ]);
+    }
 
-            $lot = \Carbon\Carbon::createFromFormat(
-                'Y-m-d',
-                $tanggalProduksi
-            )->format('dmy');
+    /**
+     * Menghapus data BPBWIP.
+     */
+    public function destroy(StockTransaction $bpbwip)
+    {
+        DB::transaction(function () use ($bpbwip) {
+            $record = StockTransaction::whereKey($bpbwip->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $transaction = DB::transaction(function () use (
-                $stockService,
-                $part,
-                $validated,
-                $tanggalProduksi,
-                $lot
-            ) {
-                return $stockService->receiveBpbwip([
-                    'master_part_id' => $part->id,
-                    'lot' => $lot,
-                    'tanggal_transaksi' => now('Asia/Jakarta')->toDateString(),
-                    'qty' => (int) $validated['qty'],
-                    'keterangan' => $validated['keterangan'] ?? null,
-                ]);
-            });
+            if ($record->tipe_transaksi !== 'bpbwip_in') {
+                abort(422, 'Hanya transaksi BPBWIP yang dapat dihapus.');
+            }
 
-            return response()->json([
-                'message' => 'Stok BPBWIP berhasil disimpan.',
-                'data' => [
-                    'id' => $transaction->id,
-                    'kode_part' => $part->kode_part,
-                    'part_name' => $part->part_name,
-                    'part_number' => $part->part_number,
-                    'lot' => $lot,
-                    'tanggal_produksi' => $tanggalProduksi,
-                    'tanggal_transaksi' => $transaction->tanggal_transaksi?->format('Y-m-d'),
-                    'qty' => (int) $transaction->qty_masuk,
-                    'keterangan' => $transaction->keterangan,
-                ],
-            ], 201);
-        }
+            $record->delete();
+        });
+
+        return response()->json([
+            'message' => 'Data BPBWIP berhasil dihapus.',
+        ]);
+    }
 }

@@ -42,7 +42,12 @@ const timeAwal = ref('');
 const timeAkhir = ref('');
 
 // Lot / Tanggal Produksi
-const lot = ref('');
+const getToday = () =>
+    new Date().toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Jakarta',
+    });
+
+const lot = ref(getToday());
 
 // Hasil QC
 const ok = ref(0);
@@ -298,7 +303,7 @@ function resetForm() {
     timeAwal.value = '';
     timeAkhir.value = '';
 
-    lot.value = '';
+    lot.value = getToday();
 
     ok.value = 0;
 
@@ -576,7 +581,7 @@ function resetForm() {
                         <!-- Jenis Reject (NG Repair) -->
                         <div>
                             <label class="mb-1 block text-sm font-medium text-gray-700">
-                                Jenis Reject (NG Repair) <span v-if="Number(ngr) > 0" class="text-red-500">*</span>
+                                Ket (NG Repair) <span v-if="Number(ngr) > 0" class="text-red-500">*</span>
                             </label>
                             <select
                                 v-model="masterRejectNgrId"
@@ -606,7 +611,7 @@ function resetForm() {
                         <!-- Jenis Reject (NGT) -->
                         <div>
                             <label class="mb-1 block text-sm font-medium text-gray-700">
-                                Jenis Reject (NGT) <span v-if="Number(ngt) > 0" class="text-red-500">*</span>
+                                Ket (NG Total) <span v-if="Number(ngt) > 0" class="text-red-500">*</span>
                             </label>
                             <select
                                 v-model="masterRejectId"

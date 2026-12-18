@@ -3,10 +3,8 @@
 import { ref } from 'vue';
 import axios from 'axios';
 import {
-    Search,
     Save,
     RotateCcw,
-    ClipboardList,
     CheckCircle2,
     AlertCircle,
 } from '@lucide/vue';
@@ -22,7 +20,12 @@ interface MasterRejectOption { id: number; jenis_reject: string; proses: string 
 const kodePart = ref('');
 const masterPart = ref<MasterPart | null>(null);
 
-const tanggalLot = ref('');
+const getToday = () =>
+    new Date().toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Jakarta',
+    });
+
+const tanggalLot = ref(getToday());
 const qty = ref<number | null>(null);
 const keterangan = ref('');
 const rejectOptions = ref<MasterRejectOption[]>([]);
@@ -105,7 +108,7 @@ async function searchPart() {
 function resetForm() {
     kodePart.value = '';
     masterPart.value = null;
-    tanggalLot.value = '';
+    tanggalLot.value = getToday();
     qty.value = null;
     keterangan.value = '';
     rejectOptions.value = [];
@@ -156,7 +159,7 @@ async function saveData() {
         // Kosongkan form setelah berhasil
         kodePart.value = '';
         masterPart.value = null;
-        tanggalLot.value = '';
+        tanggalLot.value = getToday();
         qty.value = null;
         keterangan.value = '';
         rejectOptions.value = [];
@@ -207,15 +210,18 @@ async function saveData() {
                 {{ errorMessage }}
             </div>
 
-            <!-- FORM -->
-            <div class="rounded-xl bg-white p-5 shadow-sm sm:p-7">
-                <h2 class="mb-5 border-b border-gray-300 pb-3 text-lg font-semibold text-gray-800">
-                        DPPS    
+            <!-- FORM INPUT QC LINE DPPS -->
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+
+                <h2 class="mb-5 border-b border-slate-200 pb-3 text-lg font-semibold text-slate-800">
+                    DPPS
                 </h2>
-                <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
                     <!-- KODE PART -->
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
                             Kode Part
                             <span class="text-red-500">*</span>
                         </label>
@@ -224,57 +230,52 @@ async function saveData() {
                             <input
                                 v-model="kodePart"
                                 type="text"
-                                placeholder="Masukkan Kode Part"
+                                placeholder="Masukkan kode part"
                                 :disabled="loadingPart || saving"
-                                class="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
                                 @keyup.enter="searchPart"
                             />
 
                             <button
                                 type="button"
                                 :disabled="loadingPart || saving"
-                                class="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                                 @click="searchPart"
                             >
-                                <Search class="h-4 w-4" />
-                                {{ loadingPart ? 'Cari...' : 'Cari' }}
+                                {{ loadingPart ? '...' : 'Cari' }}
                             </button>
                         </div>
                     </div>
 
                     <!-- NAMA PART -->
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
                             Nama Part
                         </label>
 
                         <input
                             :value="masterPart?.part_name ?? ''"
-                            type="text"
                             readonly
-                            placeholder="Otomatis terisi"
-                            class="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 outline-none"
+                            class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
                         />
                     </div>
 
                     <!-- NOMOR PART -->
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
                             Nomor Part
                         </label>
 
                         <input
                             :value="masterPart?.part_number ?? ''"
-                            type="text"
                             readonly
-                            placeholder="Otomatis terisi"
-                            class="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 outline-none"
+                            class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
                         />
                     </div>
 
-                    <!-- TANGGAL LOT -->
+                    <!-- LOT / TANGGAL -->
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
                             Lot / Tanggal
                             <span class="text-red-500">*</span>
                         </label>
@@ -282,13 +283,13 @@ async function saveData() {
                         <input
                             v-model="tanggalLot"
                             type="date"
-                            class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
 
                     <!-- QTY -->
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
                             Qty
                             <span class="text-red-500">*</span>
                         </label>
@@ -298,37 +299,50 @@ async function saveData() {
                             type="number"
                             min="1"
                             step="1"
-                            placeholder="Masukkan Qty"
-                            class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            placeholder="Qty"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
 
-                                        <!-- JENIS REJECT -->
-                    <div class="md:col-span-2">
-                        <label class="mb-2 block text-sm font-medium text-gray-700">
-                            Jenis Reject <span class="text-red-500">*</span>
+                    <!-- JENIS REJECT -->
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
+                            Jenis Reject
+                            <span class="text-red-500">*</span>
                         </label>
+
                         <select
                             v-model="masterRejectId"
                             :disabled="!masterPart || loadingReject || saving"
-                            class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
                         >
-                            <option value="">{{ loadingReject ? 'Memuat jenis reject...' : (masterPart ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
+                            <option value="">{{ loadingReject ? '...' : (masterPart ? 'Pilih jenis reject' : 'Cari part dulu') }}</option>
                             <option v-for="opt in rejectOptions" :key="opt.id" :value="opt.id">{{ opt.jenis_reject }}</option>
                         </select>
                     </div>
 
+                    <!-- KETERANGAN -->
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">
+                            Keterangan
+                        </label>
 
-
+                        <textarea
+                            v-model="keterangan"
+                            rows="1"
+                            maxlength="1000"
+                            placeholder="Keterangan..."
+                            class="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        ></textarea>
+                    </div>
                 </div>
 
-                <!-- BUTTON -->
-                <div class="mt-7 flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-5">
-
+                <!-- BUTTON FORM -->
+                <div class="mt-8 flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
                     <button
                         type="button"
                         :disabled="saving || loadingPart"
-                        class="flex h-11 items-center gap-2 rounded-lg border border-gray-300 px-5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         @click="resetForm"
                     >
                         <RotateCcw class="h-4 w-4" />
@@ -338,13 +352,12 @@ async function saveData() {
                     <button
                         type="button"
                         :disabled="saving || loadingPart || !masterPart"
-                        class="flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                         @click="saveData"
                     >
                         <Save class="h-4 w-4" />
                         {{ saving ? 'Menyimpan...' : 'Submit' }}
                     </button>
-
                 </div>
             </div>
 

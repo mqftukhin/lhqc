@@ -82,7 +82,8 @@ class ReportController extends Controller
         $query = QcRecord::with(
             'masterPart',
             'masterOp',
-            'shift'
+            'shift',
+            'masterRejectNgr'
         );
 
         if ($request->filled('tanggal_qc')) {
@@ -119,6 +120,8 @@ class ReportController extends Controller
                 'lot' => $record->lot,
                 'proses' => $record->masterPart->proses,
                 'qty' => $record->ngr,
+                'master_reject_ngr_id' => $record->master_reject_ngr_id,
+                'jenis_reject' => $record->masterRejectNgr?->jenis_reject,
                 'keterangan' => $record->ket_ngr,
                 'tanggal_qc' => $record->tanggal_qc,
                 'shift' => $record->shift->nama_shift,
@@ -266,6 +269,8 @@ public function dpps(Request $request)
                 'lot' => $record->lot,
                 'proses' => $record->proses,
                 'qty' => (int) $record->qty,
+                'master_reject_id' => $record->master_reject_id,
+                'jenis_reject' => $record->masterReject?->jenis_reject,
                 'keterangan' => $record->keterangan,
                 'tanggal_qc' => $record->tanggal_kerja
                     ? \Illuminate\Support\Carbon::parse($record->tanggal_kerja)->toDateString()

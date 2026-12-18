@@ -279,196 +279,8 @@ onMounted(() => {
                 {{ errorMessage }}
             </div>
 
-            <!-- Form -->
-            <div class="mb-6 rounded-xl bg-white p-5 shadow-sm md:p-6">
-                <div class="mb-5 flex items-center justify-between">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-800">
-                            {{
-                                isEditing
-                                    ? 'Edit Master Jig'
-                                    : 'Tambah Master Jig'
-                            }}
-                        </h2>
-
-                        <p class="mt-1 text-sm text-gray-500">
-                            {{
-                                isEditing
-                                    ? 'Perbarui data master jig.'
-                                    : 'Tambahkan data jig baru.'
-                            }}
-                        </p>
-                    </div>
-
-                    <button
-                        v-if="isEditing"
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        @click="resetForm"
-                    >
-                        <X class="h-4 w-4" />
-                        Batal Edit
-                    </button>
-                </div>
-
-                <div
-                    class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
-                >
-                    <!-- Kode Jig -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Kode Jig <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.kode_jig"
-                            type="text"
-                            placeholder="Kode Jig (contoh: 5000322)"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-
-                        <p class="mt-1 text-xs text-gray-500">
-                            3 angka terakhir menjadi parent kode acuan ke Master
-                            Part (contoh: 5000322 &rarr; 322).
-                        </p>
-                    </div>
-
-                    <!-- Part Number -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Part Number <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.part_number"
-                            type="text"
-                            placeholder="Part number"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Part Name -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Part Name <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.part_name"
-                            type="text"
-                            placeholder="Nama part"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Customer -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Customer
-                        </label>
-
-                        <input
-                            v-model="form.customer"
-                            type="text"
-                            placeholder="Customer"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Tool Inspect -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Tool Inspect <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.tool_inspect"
-                            type="text"
-                            placeholder="Tool / jig inspect"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Strokes -->
-                    <div>
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Strokes <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            v-model="form.strokes"
-                            type="number"
-                            min="0"
-                            step="1"
-                            placeholder="Total strokes"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <!-- Method Inspect -->
-                    <div class="md:col-span-2 lg:col-span-3">
-                        <label
-                            class="mb-1 block text-sm font-medium text-gray-700"
-                        >
-                            Method Inspect
-                        </label>
-
-                        <textarea
-                            v-model="form.method_inspect"
-                            rows="3"
-                            placeholder="Metode inspeksi"
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        ></textarea>
-                    </div>
-                </div>
-
-                <!-- Form Buttons -->
-                <div
-                    class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5"
-                >
-                    <button
-                        type="button"
-                        :disabled="saving"
-                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                        @click="resetForm"
-                    >
-                        Reset
-                    </button>
-
-                    <button
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        :disabled="saving"
-                        @click="simpanMasterJig"
-                    >
-                        <Plus v-if="!isEditing" class="h-4 w-4" />
-                        <Pencil v-else class="h-4 w-4" />
-
-                        {{
-                            saving
-                                ? 'Menyimpan...'
-                                : isEditing
-                                  ? 'Update Master Jig'
-                                  : 'Tambah Master Jig'
-                        }}
-                    </button>
-                </div>
-            </div>
-
             <!-- Table -->
-            <div class="rounded-xl bg-white p-5 shadow-sm md:p-6">
+            <div class="mb-6 rounded-xl bg-white p-5 shadow-sm md:p-6">
                 <!-- Table Header -->
                 <div
                     class="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
@@ -709,6 +521,189 @@ onMounted(() => {
                             Next
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <div class="mb-6 rounded-xl bg-white p-5 shadow-sm md:p-6">
+                <div class="mb-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-800">
+                            {{
+                                isEditing
+                                    ? 'Edit Master Jig'
+                                    : 'Tambah Master Jig'
+                            }}
+                        </h2>
+
+                        <p class="mt-1 text-sm text-gray-500">
+                            {{
+                                isEditing
+                                    ? 'Perbarui data master jig.'
+                                    : 'Tambahkan data jig baru.'
+                            }}
+                        </p>
+                    </div>
+
+                    <button
+                        v-if="isEditing"
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        @click="resetForm"
+                    >
+                        <X class="h-4 w-4" />
+                        Batal Edit
+                    </button>
+                </div>
+
+                <div
+                    class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+                >
+                    <!-- Kode Jig -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Kode Jig <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.kode_jig"
+                            type="text"
+                            placeholder="Kode Jig (contoh: 5000322)"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Part Number -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Part Number <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.part_number"
+                            type="text"
+                            placeholder="Part number"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Part Name -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Part Name <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.part_name"
+                            type="text"
+                            placeholder="Nama part"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Customer -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Customer
+                        </label>
+
+                        <input
+                            v-model="form.customer"
+                            type="text"
+                            placeholder="Customer"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Tool Inspect -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Tool Inspect <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.tool_inspect"
+                            type="text"
+                            placeholder="Tool / jig inspect"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Strokes -->
+                    <div>
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Strokes <span class="text-red-500">*</span>
+                        </label>
+
+                        <input
+                            v-model="form.strokes"
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder="Total strokes"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Method Inspect -->
+                    <div class="md:col-span-2 lg:col-span-3">
+                        <label
+                            class="mb-1 block text-sm font-medium text-gray-700"
+                        >
+                            Method Inspect
+                        </label>
+
+                        <textarea
+                            v-model="form.method_inspect"
+                            rows="3"
+                            placeholder="Metode inspeksi"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Form Buttons -->
+                <div
+                    class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5"
+                >
+                    <button
+                        type="button"
+                        :disabled="saving"
+                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        @click="resetForm"
+                    >
+                        Reset
+                    </button>
+
+                    <button
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        :disabled="saving"
+                        @click="simpanMasterJig"
+                    >
+                        <Plus v-if="!isEditing" class="h-4 w-4" />
+                        <Pencil v-else class="h-4 w-4" />
+
+                        {{
+                            saving
+                                ? 'Menyimpan...'
+                                : isEditing
+                                  ? 'Update Master Jig'
+                                  : 'Tambah Master Jig'
+                        }}
+                    </button>
                 </div>
             </div>
         </div>

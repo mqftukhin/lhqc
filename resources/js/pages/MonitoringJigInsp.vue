@@ -499,7 +499,6 @@ onUnmounted(() => {
                             <span class="font-semibold text-gray-700">
                                 {{ formatAngka(totalPreventiveTahun) }}
                             </span>
-                            reset preventive disetujui.
                         </span>
                         <span>Batang biru tua menandai bulan berjalan.</span>
                     </div>

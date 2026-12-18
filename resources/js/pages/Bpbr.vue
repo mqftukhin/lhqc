@@ -18,6 +18,8 @@ interface Bpbr {
     lot: string | null;
     proses: string;
     qty: number;
+    master_reject_ngr_id?: number | null;
+    jenis_reject?: string | null;
     keterangan: string | null;
     tanggal_qc: string;
     shift: string;
@@ -50,6 +52,15 @@ const errorMessage = ref('');
 
 const formatQty = (value: number) =>
     Number(value).toLocaleString('id-ID');
+
+const formatKeteranganNg = (item: Bpbr): string => {
+    const jenis = String(item.jenis_reject ?? '').trim();
+    const keterangan = String(item.keterangan ?? '').trim();
+
+    if (jenis && keterangan) return `${jenis} - ${keterangan}`;
+
+    return jenis || keterangan || '-';
+};
 
 // Mengambil data BPBR
 async function getData() {
@@ -152,7 +163,7 @@ function printReport() {
             <td>${escapeHtml(item.part_number)}</td>
             <td class="center">${escapeHtml(item.lot || '-')}</td>
             <td class="center">${formatQty(item.qty)}</td>
-            <td>${escapeHtml(item.keterangan || '-')}</td>
+            <td>${escapeHtml(formatKeteranganNg(item))}</td>
         </tr>
     `).join('');
 
@@ -394,7 +405,7 @@ function exportCsv() {
         item.lot ?? '',
         item.proses,
         item.qty,
-        item.keterangan ?? '',
+        formatKeteranganNg(item),
     ]);
 
     const escapeCsv = (value: unknown) =>
@@ -618,7 +629,7 @@ onMounted(() => {
                                 </td>
 
                                 <td class="px-4 py-3 text-gray-700">
-                                    {{ item.keterangan || '-' }}
+                                    {{ formatKeteranganNg(item) }}
                                 </td>
                             </tr>
 
